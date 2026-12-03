@@ -19,7 +19,7 @@
 		<true/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Shows where iOS reports this iPhone to be, so you can check the simulated location. In the iPhone-only mode it also keeps AnyWhere running while it holds a location.</string>
+	<string>Opens the map where you are, and shows where iOS reports this iPhone to be, so you can check the simulated location. In the iPhone-only mode it also keeps AnyWhere running while it holds a location.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Keeps AnyWhere running while the screen is locked, so the location you set stays on. AnyWhere doesn't track or keep where you are.</string>
 	<!-- The iPhone-only mode: the location lasts while the app runs, so a

@@ -219,12 +219,12 @@ private struct TilePressStyle: ButtonStyle {
     }
 }
 
-/// The map's buttons, stacked in glass at the top right as in Find My: the map style, then where iOS
-/// says this iPhone is.
+/// The map's buttons, stacked in glass at the top right as in Find My: the map style, then the
+/// iPhone's location (filled while the map is on it, as in Maps).
 struct MapControlStack: View {
     @Binding var hybrid: Bool
-    let showsLocation: Bool
-    let toggleLocation: () -> Void
+    let followsLocation: Bool
+    let tapLocation: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -238,15 +238,14 @@ struct MapControlStack: View {
             }
             .accessibilityLabel(hybrid ? "Show the standard map" : "Show the satellite map")
             Divider().frame(width: 28)
-            Button(action: toggleLocation) {
-                Image(systemName: showsLocation ? "location.fill" : "location")
+            Button(action: tapLocation) {
+                Image(systemName: followsLocation ? "location.fill" : "location")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(showsLocation ? Brand.sky : Color.primary)
+                    .foregroundStyle(followsLocation ? Brand.sky : Color.primary)
                     .frame(width: 46, height: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Show where iOS says this iPhone is")
-            .accessibilityValue(showsLocation ? "On" : "Off")
+            .accessibilityLabel(followsLocation ? "Hide my location" : "Show my location")
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
