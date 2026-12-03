@@ -997,9 +997,10 @@ struct ContentView: View {
                 case .route:
                     if motion.planning || motion.activity == "route", phone.isSpoofing || motion.planning {
                         notices
-                        cellularSteps
+                        routeCellularSteps(motion)
                         phoneHeldRow
-                        RouteProgressCardView(route: route, connection: motion)
+                        RouteProgressCardView(route: route, connection: motion,
+                                              waitingNote: motion.waitingFor.map(DriveWaitCard.note))
                     } else {
                         buttonRow {
                             ActionTile(symbol: "play.fill", title: "Drive Route", fill: Brand.sky) {
@@ -1020,7 +1021,7 @@ struct ContentView: View {
                             }
                         }
                         notices
-                        cellularSteps
+                        routeCellularSteps(motion)
                         phoneHeldRow
                         RouteCardView(route: route, connection: motion, library: routeLibrary)
                         Text(phoneRouteNote)
@@ -1135,7 +1136,10 @@ struct ContentView: View {
     @ViewBuilder
     private var cellularSteps: some View {
         if !phone.isSpoofing, phone.onCellularOnly || cellularGuide {
-            CellularStepsCard(inAirplaneMode: !phone.onCellularOnly)
+            CellularStepsCard(title: "On cellular data only", lead: "iOS blocks LocalDevVPN on cellular, so:",
+                              steps: TunnelFailure.cellularSteps, done: phone.onCellularOnly ? 0 : 1,
+                              footnote: "If LocalDevVPN is off, turn Airplane Mode off, connect LocalDevVPN, "
+                                + "then start again from step 1.")
                 .transition(.rise)
         } else if phone.isSpoofing, cellularGuide, !phone.onCellularOnly {
             Label("It's running. Turn Airplane Mode off now; the location keeps going.",
@@ -1144,6 +1148,30 @@ struct ContentView: View {
                 .foregroundStyle(Brand.liveText)
                 .fixedSize(horizontal: false, vertical: true)
                 .transition(.rise)
+        }
+    }
+
+    /// The Route tab's version: Drive Route plans its roads online and connects in Airplane Mode, each by itself
+    /// (`CellularDrive`), so its steps are its own, and a drive waiting for one of them says what it needs.
+    @ViewBuilder
+    private func routeCellularSteps(_ motion: PhoneMotionController) -> some View {
+        if let wait = motion.waitingFor {
+            DriveWaitCard(wait: wait)
+                .transition(.rise)
+        } else if !phone.isSpoofing, phone.onCellularOnly || cellularGuide || !phone.online {
+            if phone.onCellularOnly {
+                CellularStepsCard(title: "On cellular data only",
+                                  lead: "iOS blocks LocalDevVPN on cellular, so the drive plans first:",
+                                  steps: CellularDrive.steps)
+                    .transition(.rise)
+            } else {
+                CellularStepsCard(title: "In Airplane Mode", symbol: "airplane",
+                                  lead: "Planning the roads needs the internet, so the drive connects first:",
+                                  steps: CellularDrive.airplaneSteps)
+                    .transition(.rise)
+            }
+        } else {
+            cellularSteps
         }
     }
 
@@ -1470,27 +1498,63 @@ private struct DeviceMarker: View {
 /// What to do when the iPhone is on cellular data alone: iOS blocks LocalDevVPN there, but a location
 /// started in Airplane Mode keeps going once Airplane Mode is turned off again.
 private struct CellularStepsCard: View {
-    /// Step 1 is done: the iPhone isn't on cellular now.
-    let inAirplaneMode: Bool
+    var title: String
+    var symbol = "antenna.radiowaves.left.and.right"
+    var lead: String
+    var steps: [String]
+    /// How many of the steps are done already (Airplane Mode is on: step 1 of Start's).
+    var done = 0
+    var footnote: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("On cellular data only", systemImage: "antenna.radiowaves.left.and.right")
+            Label(title, systemImage: symbol)
                 .font(.subheadline.weight(.semibold))
-            Text("iOS blocks LocalDevVPN on cellular, so:")
+            Text(lead)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            ForEach(Array(TunnelFailure.cellularSteps.enumerated()), id: \.offset) { index, step in
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: index == 0 && inAirplaneMode ? "checkmark.circle.fill" : "\(index + 1).circle")
-                        .foregroundStyle(index == 0 && inAirplaneMode ? Brand.live : .secondary)
+                    Image(systemName: index < done ? "checkmark.circle.fill" : "\(index + 1).circle")
+                        .foregroundStyle(index < done ? Brand.live : .secondary)
                     Text(step)
                         .font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Text("If LocalDevVPN is off, turn Airplane Mode off, connect LocalDevVPN, then start again from step 1.")
-                .font(.caption)
+            if let footnote {
+                Text(footnote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface(cornerRadius: 18, tint: Brand.warning)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A drive waiting for the network to change: what to do now. It goes on by itself once that's done.
+private struct DriveWaitCard: View {
+    let wait: PhoneMotionController.NetworkWait
+
+    /// A few words for the route card while it waits.
+    static func note(_ wait: PhoneMotionController.NetworkWait) -> String {
+        switch wait {
+        case .airplaneMode: "Waiting for Airplane Mode…"
+        case .internet: "Waiting for the internet to plan the roads…"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(wait == .airplaneMode ? CellularDrive.waitingForAirplaneModeTitle : CellularDrive.waitingForInternetTitle,
+                  systemImage: wait == .airplaneMode ? "airplane" : "airplane.departure")
+                .font(.subheadline.weight(.semibold))
+            Text(wait == .airplaneMode ? CellularDrive.waitingForAirplaneMode : CellularDrive.waitingForInternet)
+                .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

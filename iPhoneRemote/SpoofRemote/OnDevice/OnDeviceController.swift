@@ -70,6 +70,9 @@ final class OnDeviceController {
     private(set) var onCellularOnly = false
     /// On a joined Wi‑Fi network (or a wired one), where LocalDevVPN works without Airplane Mode.
     private(set) var onWiFi = false
+    /// The internet is there (Wi‑Fi, cellular data or a wire), for Apple Maps to plan a drive. False in Airplane
+    /// Mode with Wi‑Fi off, where LocalDevVPN still works. Kept up to date by `watchNetwork()`.
+    private(set) var online = true
 
     /// LocalDevVPN is on, but this iPhone only answers Remote Pairing and the
     /// pairing file was saved without that identity. A new file fixes it.
@@ -337,14 +340,20 @@ final class OnDeviceController {
             onCellularOnly = true
             return
         }
+        // And Airplane Mode with Wi‑Fi off: `-SpoofRemoteOffline YES`.
+        if UserDefaults.standard.bool(forKey: "SpoofRemoteOffline") {
+            online = false
+            return
+        }
         #endif
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in
             let types = path.availableInterfaces.map(\.type)
             let cellularOnly = path.status == .satisfied && PhoneNetwork.isCellularOnly(types)
             let wifi = path.status == .satisfied && (types.contains(.wifi) || types.contains(.wiredEthernet))
+            let online = path.status == .satisfied && PhoneNetwork.reachesInternet(types)
             Task { @MainActor in
-                self?.networkChanged(cellularOnly: cellularOnly)
+                self?.networkChanged(cellularOnly: cellularOnly, online: online)
                 self?.onWiFi = wifi
             }
         }
@@ -352,8 +361,9 @@ final class OnDeviceController {
         networkMonitor = monitor
     }
 
-    /// This iPhone joined or left Wi‑Fi. Tests call it directly.
-    func networkChanged(cellularOnly: Bool) {
+    /// This iPhone joined or left Wi‑Fi, or Airplane Mode went on or off. Tests call it directly.
+    func networkChanged(cellularOnly: Bool, online: Bool = true) {
+        if self.online != online { self.online = online }
         guard cellularOnly != onCellularOnly else { return }
         onCellularOnly = cellularOnly
         if isReconnecting { lastError = reconnectingMessage }

@@ -31,9 +31,33 @@ final class PhoneMotionController: ControlTarget {
     @ObservationIgnored private var directions: MKDirections?
     @ObservationIgnored private let now: @Sendable () -> Date
 
-    init(phone: OnDeviceController, now: @escaping @Sendable () -> Date = { Date() }) {
+    /// What a drive is waiting for on an iPhone with no Wi‑Fi (see `CellularDrive`): Apple Maps plans the roads
+    /// over the internet, and the developer connection only opens with cellular data off.
+    enum NetworkWait: Equatable {
+        /// Planned on cellular data; the connection opens once Airplane Mode is on.
+        case airplaneMode
+        /// Connected in Airplane Mode; the roads are planned once the internet is back.
+        case internet
+    }
+    /// Nil unless a drive is waiting for the network to change.
+    private(set) var waitingFor: NetworkWait?
+
+    /// One leg of road between two stops. Apple Maps unless a test gives its own.
+    typealias LegPlanner = @MainActor (StandaloneRoute.Point, StandaloneRoute.Point, Bool) async throws -> AppleMapsLeg
+    @ObservationIgnored private let planLeg: LegPlanner?
+    /// How long a drive waits for Airplane Mode to go on or off before it gives up.
+    @ObservationIgnored private let networkWaitLimit: Duration
+    /// A moment for LocalDevVPN once Airplane Mode is on, before connecting.
+    @ObservationIgnored private let networkSettle: Duration
+
+    init(phone: OnDeviceController, now: @escaping @Sendable () -> Date = { Date() },
+         networkWaitLimit: Duration = .seconds(10 * 60), networkSettle: Duration = .milliseconds(1500),
+         planLeg: LegPlanner? = nil) {
         self.phone = phone
         self.now = now
+        self.networkWaitLimit = networkWaitLimit
+        self.networkSettle = networkSettle
+        self.planLeg = planLeg
     }
 
     var isSpoofing: Bool { phone.isSpoofing }
@@ -119,12 +143,17 @@ final class PhoneMotionController: ControlTarget {
     @discardableResult
     /// With `followSpeedLimits` (driving like a person on roads), it looks up each road's limit while it
     /// plans and drives at about that; where none is found it uses the request's speed.
+    ///
+    /// With no Wi‑Fi, planning (the internet) and connecting (no cellular data) can't happen at once, so each
+    /// waits for its network (`waitingFor`): on cellular data it plans, then starts once Airplane Mode is on; in
+    /// Airplane Mode it connects at the first stop, then plans once Airplane Mode is off. A connection opened
+    /// in Airplane Mode keeps going after it, so the drive does too.
     func driveRoute(_ request: RouteRequest, followSpeedLimits: Bool = false) async -> Bool {
         guard !isWorking, request.isValid, request.waypoints.count <= SavedRoute.maxStops else { return false }
         cancelMotion()
         let token = generation
         planning = true
-        defer { if token == generation { planning = false } }
+        defer { if token == generation { planning = false; waitingFor = nil } }
         // Plan first, while the place being held stays held; then move to the route's start. (Stopping first
         // would show the real location for as long as the road directions take.)
         do {
@@ -133,46 +162,114 @@ final class PhoneMotionController: ControlTarget {
                first.latitude != last.latitude || first.longitude != last.longitude {
                 waypoints.append(.init(latitude: first.latitude, longitude: first.longitude))
             }
-            var legs: [[StandaloneRoute.Point]] = []
-            /// Apple Maps' typical cruise for each leg (nil for a straight leg).
-            var legCruise: [Double?] = []
-            for index in 1..<waypoints.count {
-                guard token == generation else { return false }
-                let a = StandaloneRoute.Point(waypoints[index - 1].latitude, waypoints[index - 1].longitude)
-                let b = StandaloneRoute.Point(waypoints[index].latitude, waypoints[index].longitude)
-                if request.followRoads, StandaloneRoute.distance(a, b) > 0.01 {
-                    let leg = try await roadLeg(from: a, to: b, driving: request.travelMode == "driving")
-                    guard token == generation else { return false }
-                    legs.append(leg.points)
-                    legCruise.append(leg.expectedSeconds.flatMap { SpeedZone.cruise(meters: leg.meters, expectedSeconds: $0) })
-                } else {
-                    legs.append([a, b])
-                    legCruise.append(nil)
+            let points = waypoints.map { StandaloneRoute.Point($0.latitude, $0.longitude) }
+            let needsInternet = request.followRoads
+                && zip(points, points.dropFirst()).contains { StandaloneRoute.distance($0, $1) > 0.01 }
+            var planned: PlannedRoute?
+            while planned == nil {
+                if needsInternet, !phone.online {
+                    // Airplane Mode: no internet to plan with, but the developer connection opens. Open it now,
+                    // at the first stop, and plan once Airplane Mode is off.
+                    if !phone.isSpoofing {
+                        guard await settle(), token == generation else { return false }
+                        guard await phone.set(.init(latitude: points[0].latitude, longitude: points[0].longitude),
+                                              name: request.name), token == generation else { return false }
+                    }
+                    guard await wait(for: .internet, token: token, until: { phone.online }) else { return false }
+                }
+                do {
+                    planned = try await plan(waypoints, request: request, followSpeedLimits: followSpeedLimits,
+                                             token: token)
+                } catch is Superseded {
+                    return false
+                } catch where needsInternet && !phone.online {
+                    // Airplane Mode went on while it planned: connect, wait for the internet, and plan again.
+                    continue
                 }
             }
-            let route = try StandaloneRoute(legs: legs, waits: waypoints.map { $0.wait ?? 0 },
-                                            speed: request.speed, repeatMode: request.loopMode)
-            guard token == generation else { return false }
-            let driving = request.travelMode == "driving"
-            var limits: [SpeedZone] = []
-            if followSpeedLimits, driving, request.realistic, request.followRoads {
-                let roads = await Self.speedLimits.zones(along: route.passPath.map { GeoPoint($0.latitude, $0.longitude) })
+            guard let planned else { return false }
+            if !phone.isSpoofing, phone.onCellularOnly {
+                // On cellular data alone iOS turns the connection away. The roads are planned: wait for
+                // Airplane Mode, and give LocalDevVPN a moment as the radios change. It has to be connected
+                // before Airplane Mode goes on, so it is turned on now if AnyWhere hasn't already.
+                _ = phone.turnOnVPN?()
+                guard await wait(for: .airplaneMode, token: token, until: { !phone.onCellularOnly }) else { return false }
+                do { try await Task.sleep(for: networkSettle) } catch { return false }
                 guard token == generation else { return false }
-                // Where OpenStreetMap has no limit (or its servers are busy): Apple Maps' typical speed for the leg.
-                limits = SpeedZone.merged(primary: roads, fallback: Self.legZones(legs, cruise: legCruise,
-                                                                                    pingPong: request.loopMode == "pingPong"))
             }
-            let first = route.start
+            let first = planned.route.start
             guard await settle(), token == generation else { return false }
             guard await phone.set(.init(latitude: first.latitude, longitude: first.longitude), name: request.name),
                   token == generation else { return false }
             activity = "route"; progress = 0; paused = false; lastError = nil; anchor = nil
-            runRoute(route, natural: request.realistic, driving: driving, limits: limits, token: token)
+            runRoute(planned.route, natural: request.realistic, driving: request.travelMode == "driving",
+                     limits: planned.limits, token: token)
             return true
         } catch {
             if token == generation { lastError = "Couldn't plan this route on the iPhone: \(error.localizedDescription)" }
             return false
         }
+    }
+
+    /// A newer action (or Stop) took over while a drive planned.
+    private struct Superseded: Error {}
+
+    /// A route with its roads, and the speed limits along them (empty unless asked for).
+    private struct PlannedRoute {
+        var route: StandaloneRoute
+        var limits: [SpeedZone]
+    }
+
+    /// The roads between the stops (Apple Maps, so the internet, when following roads) and their limits.
+    private func plan(_ waypoints: [RouteRequest.Waypoint], request: RouteRequest, followSpeedLimits: Bool,
+                      token: Int) async throws -> PlannedRoute {
+        let driving = request.travelMode == "driving"
+        var legs: [[StandaloneRoute.Point]] = []
+        /// Apple Maps' typical cruise for each leg (nil for a straight leg).
+        var legCruise: [Double?] = []
+        for index in 1..<waypoints.count {
+            guard token == generation else { throw Superseded() }
+            let a = StandaloneRoute.Point(waypoints[index - 1].latitude, waypoints[index - 1].longitude)
+            let b = StandaloneRoute.Point(waypoints[index].latitude, waypoints[index].longitude)
+            if request.followRoads, StandaloneRoute.distance(a, b) > 0.01 {
+                let leg = try await roadLeg(from: a, to: b, driving: driving)
+                guard token == generation else { throw Superseded() }
+                legs.append(leg.points)
+                legCruise.append(leg.expectedSeconds.flatMap { SpeedZone.cruise(meters: leg.meters, expectedSeconds: $0) })
+            } else {
+                legs.append([a, b])
+                legCruise.append(nil)
+            }
+        }
+        let route = try StandaloneRoute(legs: legs, waits: waypoints.map { $0.wait ?? 0 },
+                                        speed: request.speed, repeatMode: request.loopMode)
+        guard token == generation else { throw Superseded() }
+        var limits: [SpeedZone] = []
+        if followSpeedLimits, driving, request.realistic, request.followRoads {
+            let roads = await Self.speedLimits.zones(along: route.passPath.map { GeoPoint($0.latitude, $0.longitude) })
+            guard token == generation else { throw Superseded() }
+            // Where OpenStreetMap has no limit (or its servers are busy): Apple Maps' typical speed for the leg.
+            limits = SpeedZone.merged(primary: roads, fallback: Self.legZones(legs, cruise: legCruise,
+                                                                                pingPong: request.loopMode == "pingPong"))
+        }
+        return PlannedRoute(route: route, limits: limits)
+    }
+
+    /// Wait for the network to change (`ready`), as long as this drive is still the current one and for at most
+    /// `networkWaitLimit`. Polled: the network watcher updates `phone` on the main actor.
+    private func wait(for what: NetworkWait, token: Int, until ready: () -> Bool) async -> Bool {
+        waitingFor = what
+        defer { if token == generation { waitingFor = nil } }
+        let end = ContinuousClock.now + networkWaitLimit
+        while !ready() {
+            guard ContinuousClock.now < end else {
+                lastError = what == .airplaneMode ? CellularDrive.gaveUpOnAirplaneMode : CellularDrive.gaveUpOnInternet
+                return false
+            }
+            do { try await Task.sleep(for: .milliseconds(200)) } catch { return false }
+            guard token == generation else { return false }
+        }
+        return true
     }
 
     /// Road speed limits from OpenStreetMap's public Overpass servers: only the route's own path is sent.
@@ -197,6 +294,7 @@ final class PhoneMotionController: ControlTarget {
     /// A road leg from Apple Maps: its points, its length and how long Apple expects it to take.
     private func roadLeg(from a: StandaloneRoute.Point, to b: StandaloneRoute.Point, driving: Bool) async throws
         -> AppleMapsLeg {
+        if let planLeg { return try await planLeg(a, b, driving) }
         let directions = AppleMapsLeg.directions(from: a, to: b, driving: driving)
         self.directions = directions
         defer { self.directions = nil }
@@ -318,7 +416,7 @@ final class PhoneMotionController: ControlTarget {
         generation += 1
         runner?.cancel(); runner = nil
         directions?.cancel(); directions = nil
-        input = .idle; inputAt = .distantPast; speed = 0; paused = false; routeWait = nil
+        input = .idle; inputAt = .distantPast; speed = 0; paused = false; routeWait = nil; waitingFor = nil
     }
 
     /// A joystick or route step may still be sending its last point, and a new place can't be set while one is

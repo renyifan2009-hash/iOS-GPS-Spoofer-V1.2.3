@@ -53,6 +53,27 @@ final class TunnelFailureTests: XCTestCase {
         XCTAssertFalse(PhoneNetwork.isCellularOnly([]), "Airplane Mode")
     }
 
+    func testAirplaneModeIsOfflineEvenWithLocalDevVPNsTunnelUp() {
+        XCTAssertTrue(PhoneNetwork.reachesInternet([.cellular]))
+        XCTAssertTrue(PhoneNetwork.reachesInternet([.wifi]))
+        XCTAssertTrue(PhoneNetwork.reachesInternet([.other, .wiredEthernet]))
+        XCTAssertFalse(PhoneNetwork.reachesInternet([.other]), "Airplane Mode with LocalDevVPN on")
+        XCTAssertFalse(PhoneNetwork.reachesInternet([]), "Airplane Mode")
+    }
+
+    /// Drive Route needs data to plan its roads and no cellular to connect: the steps put those in that order.
+    func testDriveRouteStepsPlanOnDataThenConnectInAirplaneMode() {
+        XCTAssertFalse(TunnelFailure.cellularSteps.joined().contains("Drive Route"),
+                       "a drive can't be planned in Airplane Mode, so the Start steps don't send it there")
+        let onCellular = CellularDrive.steps
+        XCTAssertTrue(onCellular[0].contains("Drive Route"))
+        XCTAssertTrue(onCellular[1].contains("turn on Airplane Mode"))
+        XCTAssertTrue(onCellular.last!.contains("Airplane Mode off"))
+        let inAirplaneMode = CellularDrive.airplaneSteps
+        XCTAssertTrue(inAirplaneMode[0].contains("Drive Route"))
+        XCTAssertTrue(inAirplaneMode.last!.contains("Airplane Mode off"))
+    }
+
     func testTheIPhoneTurnsTheIdentityDown() {
         let rejected = tunnel(remotePairing, code: 103, sub: 3,
                               #"RemotePairing(PairingRejected("The user declined the pairing request"))"#)

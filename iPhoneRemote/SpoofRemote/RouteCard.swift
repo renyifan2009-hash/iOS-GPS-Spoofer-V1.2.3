@@ -314,6 +314,8 @@ struct RouteCardView: View {
 struct RouteProgressCardView: View {
     var route: RouteDraft
     var connection: any ControlTarget
+    /// What a planning drive waits for (on this iPhone with no Wi‑Fi), in place of "Planning…".
+    var waitingNote: String? = nil
     /// Redraws this view when Settings switches miles and kilometres.
     @AppStorage(UnitsChoice.key) private var unitsChoice: UnitsChoice = .automatic
 
@@ -326,7 +328,7 @@ struct RouteProgressCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                IconTile(symbol: planning ? "map.fill"
+                IconTile(symbol: planning ? (waitingNote == nil ? "map.fill" : "airplane")
                             : (paused ? "pause.fill"
                                 : (restingAtStop ? "clock.fill" : "point.topleft.down.to.point.bottomright.curvepath.fill")),
                          colors: paused ? [Brand.warning, Brand.warning.opacity(0.7)] : [Brand.indigo, Brand.sky], size: 42)
@@ -374,7 +376,7 @@ struct RouteProgressCardView: View {
     }
 
     private var subtitle: String {
-        if planning { return "Planning the route on the \(connection.executionName)…" }
+        if planning { return waitingNote ?? "Planning the route on the \(connection.executionName)…" }
         if let wait = status?.routeWait,
            let text = RouteWaitText.describe(reason: wait.reason, stop: wait.stop, remaining: wait.remaining,
                                              paused: paused) {
