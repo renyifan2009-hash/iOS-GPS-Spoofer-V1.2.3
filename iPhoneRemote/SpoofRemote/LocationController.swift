@@ -345,7 +345,8 @@ final class MyLocationWatch: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let last = locations.last, Self.isFresh(last.timestamp) else { return }
+        // A negative accuracy marks a fix with no valid coordinate.
+        guard let last = locations.last, last.horizontalAccuracy >= 0, Self.isFresh(last.timestamp) else { return }
         let coordinate = last.coordinate, time = last.timestamp
         Task { @MainActor in
             self.latest = (coordinate, time)
