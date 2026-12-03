@@ -1,10 +1,12 @@
 import Foundation
 import Observation
 import PhoneOnlyCore
+import UIKit
 
-/// Tells the person when a newer version of AnyWhere is out, so they
-/// can reinstall SpoofRemote from the release page (SpoofRemote doesn't update
-/// itself). Once a day at most it asks GitHub for the newest release and
+/// Tells the person when a newer version of AnyWhere is out, and gets it with
+/// one tap: SideStore installs the new IPA over this copy when it installed
+/// this one, keeping everything set up (`UpdatePath`); otherwise the release
+/// page. Every few hours at most it asks GitHub for the newest release and
 /// compares its tag with the VERSION this app was built from. (A check that
 /// never got through, with no signal say, is tried again within the hour: see
 /// `UpdateSchedule`.) Where it asks is `Repository.slug`.
@@ -38,6 +40,55 @@ final class UpdateChecker {
         return false
     }
 
+    /// A check someone asked for in Settings is under way.
+    private(set) var checking = false
+    /// What that check found, when it found no update: for the Settings row.
+    private(set) var checkNote: String?
+
+    /// The newest release's tag, as GitHub last gave it ("v2.6.9").
+    private var latestTag: String? {
+        #if DEBUG
+        if let pretend = UserDefaults.standard.string(forKey: "SpoofRemotePretendUpdate"), !pretend.isEmpty {
+            return "v\(pretend)"
+        }
+        #endif
+        return UserDefaults.standard.string(forKey: Self.lastLatestKey)
+    }
+
+    /// Get the newer version: SideStore installs its IPA (over this copy, when SideStore installed this one),
+    /// or, without SideStore, the release page opens.
+    func startUpdate() {
+        switch SideStore.updatePath {
+        case .sideStoreInPlace, .sideStoreNewCopy:
+            if let tag = latestTag, let ipa = Repository.ipaURL(tag: tag) {
+                SideStore.install(ipa: ipa, otherwise: releaseURL)
+            } else {
+                UIApplication.shared.open(releaseURL)
+            }
+        case .releasePage:
+            UIApplication.shared.open(releaseURL)
+        }
+    }
+
+    /// Ask GitHub now, because the person asked (Settings ▸ Check for Updates). Shows even a release
+    /// they dismissed, and says when there's nothing newer.
+    func checkNow() async {
+        guard !checking else { return }
+        checking = true
+        checkNote = nil
+        defer { checking = false }
+        UserDefaults.standard.removeObject(forKey: Self.dismissedKey)
+        applyStored()
+        switch await check() {
+        case .noConnection:
+            checkNote = "Couldn't reach GitHub"
+        case .nothing:
+            checkNote = updateAvailable ? nil : "Couldn't tell"
+        case .tag:
+            checkNote = updateAvailable ? nil : "Up to date"
+        }
+    }
+
     /// The newer version to show, like "2.4.0".
     var latestVersion: String? {
         if case .available(let version) = state { return version }
@@ -69,14 +120,27 @@ final class UpdateChecker {
         Task { await check() }
     }
 
-    /// Ask GitHub now and update the notice.
-    func check() async {
+    /// The request under way, if any: an automatic check and one asked for in Settings share it, so a slower,
+    /// older answer can't land after a newer one and put back an older tag.
+    private var inFlight: Task<Answer, Never>?
+
+    /// Ask GitHub now (or wait for the request already under way) and update the notice.
+    @discardableResult
+    func check() async -> Answer {
+        if let inFlight { return await inFlight.value }
+        let request = Task { await self.askGitHub() }
+        inFlight = request
+        defer { inFlight = nil }
+        return await request.value
+    }
+
+    private func askGitHub() async -> Answer {
         let answer = await Self.latestRelease()
         let defaults = UserDefaults.standard
         defaults.set(Date(), forKey: Self.lastCheckKey)
         switch answer {
         case .noConnection:
-            // It says nothing about releases, so it must not use up the day.
+            // It says nothing about releases, so it must not count as a check.
             defaults.set(UpdateSchedule.Outcome.noConnection.rawValue, forKey: Self.lastOutcomeKey)
         case .nothing:
             // GitHub answered without a release: leave what we had, say nothing new.
@@ -86,6 +150,7 @@ final class UpdateChecker {
             defaults.set(latest, forKey: Self.lastLatestKey)
             applyStored()
         }
+        return answer
     }
 
     /// Hide the notice and remember this release, so it only comes back for a
@@ -112,7 +177,7 @@ final class UpdateChecker {
         ReleaseVersion(tag).map(String.init(describing:)) ?? tag
     }
 
-    private enum Answer {
+    enum Answer {
         /// The newest published release's tag.
         case tag(String)
         /// GitHub answered, but not with a release: none yet (404), a limit (403), or something odd.

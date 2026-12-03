@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import PhoneOnlyCore
 
 /// A sideloaded app signed with a free Apple ID stops opening after 7 days. This reads the app's own
 /// provisioning profile to know when, so AnyWhere can warn a day ahead and send the person to SideStore,
@@ -54,15 +55,50 @@ enum SideStore {
     static let sourceURL = "https://github.com/renyifan2009-hash/iOS-GPS-Spoofer-V1.2.3/releases/latest/download/source.json"
     static let website = URL(string: "https://sidestore.io")!
 
-    static var isInstalled: Bool { UIApplication.shared.canOpenURL(URL(string: "sidestore://")!) }
+    static var isInstalled: Bool {
+        #if DEBUG
+        if pretend != nil { return true }
+        #endif
+        return UIApplication.shared.canOpenURL(URL(string: "sidestore://")!)
+    }
+
+    /// SideStore (or AltStore) signed and installed this copy of AnyWhere, so it can install a new version over it.
+    static var installedThisApp: Bool {
+        #if DEBUG
+        if let pretend { return pretend == "inPlace" }
+        #endif
+        return Bundle.main.object(forInfoDictionaryKey: SideStoreLink.signedByKey) != nil
+    }
+
+    /// How a new version of AnyWhere gets onto this iPhone.
+    static var updatePath: UpdatePath {
+        UpdatePath.choose(sideStoreInstalled: isInstalled, installedBySideStore: installedThisApp)
+    }
+
+    #if DEBUG
+    /// For screenshots in the Simulator, which has no SideStore: `-SpoofRemotePretendSideStore inPlace|newCopy`.
+    private static var pretend: String? {
+        UserDefaults.standard.string(forKey: "SpoofRemotePretendSideStore").flatMap { $0.isEmpty ? nil : $0 }
+    }
+    #endif
 
     /// Add AnyWhere's source to SideStore, so new versions show up there.
     static func addSource() {
-        var components = URLComponents(string: "sidestore://source")!
-        components.queryItems = [URLQueryItem(name: "url", value: sourceURL)]
-        guard let url = components.url else { return }
+        guard let source = URL(string: sourceURL), let url = SideStoreLink.addSource(source) else { return }
         UIApplication.shared.open(url) { opened in
             if !opened { UIApplication.shared.open(website) }
+        }
+    }
+
+    /// Have SideStore download, sign and install this IPA (over the copy it installed, when it did).
+    /// If SideStore doesn't open, `otherwise` does: the release page.
+    static func install(ipa: URL, otherwise: URL) {
+        guard let url = SideStoreLink.install(ipa: ipa) else {
+            UIApplication.shared.open(otherwise)
+            return
+        }
+        UIApplication.shared.open(url) { opened in
+            if !opened { UIApplication.shared.open(otherwise) }
         }
     }
 

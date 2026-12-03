@@ -9,13 +9,13 @@ final class UpdateScheduleTests: XCTestCase {
         XCTAssertTrue(UpdateSchedule.isDue(lastCheck: nil, outcome: nil, now: now))
     }
 
-    func testAfterAnAnswerWaitsADay() {
+    func testAfterAnAnswerWaitsAFewHours() {
         let hourAgo = now.addingTimeInterval(-3600)
-        let almostDay = now.addingTimeInterval(-(24 * 3600 - 60))
-        let overDay = now.addingTimeInterval(-(24 * 3600 + 60))
+        let almostThree = now.addingTimeInterval(-(3 * 3600 - 60))
+        let overThree = now.addingTimeInterval(-(3 * 3600 + 60))
         XCTAssertFalse(UpdateSchedule.isDue(lastCheck: hourAgo, outcome: .answered, now: now))
-        XCTAssertFalse(UpdateSchedule.isDue(lastCheck: almostDay, outcome: .answered, now: now))
-        XCTAssertTrue(UpdateSchedule.isDue(lastCheck: overDay, outcome: .answered, now: now))
+        XCTAssertFalse(UpdateSchedule.isDue(lastCheck: almostThree, outcome: .answered, now: now))
+        XCTAssertTrue(UpdateSchedule.isDue(lastCheck: overThree, outcome: .answered, now: now))
     }
 
     /// A check made on a plane must not hide a new release for a day.
@@ -26,7 +26,7 @@ final class UpdateScheduleTests: XCTestCase {
         XCTAssertTrue(UpdateSchedule.isDue(lastCheck: overHour, outcome: .noConnection, now: now))
     }
 
-    func testAnOldCheckWithNoRecordedOutcomeFollowsTheDailyRule() {
+    func testAnOldCheckWithNoRecordedOutcomeFollowsTheAnsweredRule() {
         XCTAssertFalse(UpdateSchedule.isDue(lastCheck: now.addingTimeInterval(-7200), outcome: nil, now: now))
         XCTAssertTrue(UpdateSchedule.isDue(lastCheck: now.addingTimeInterval(-90_000), outcome: nil, now: now))
     }

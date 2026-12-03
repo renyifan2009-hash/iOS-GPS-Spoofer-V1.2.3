@@ -1,11 +1,11 @@
+import PhoneOnlyCore
 import SwiftUI
 
-/// A small notice that a newer version of AnyWhere is out, with a
-/// button to the release page and a way to dismiss it. Shown on the main
-/// screen and on the iPhone-only setup screen.
+/// A small notice that a newer version of AnyWhere is out, with a button that
+/// gets it (one tap through SideStore when it can: `UpdatePath`) and a way to
+/// dismiss it. Shown on the main screen and on the iPhone-only setup screen.
 struct UpdateNoticeView: View {
     @Environment(UpdateChecker.self) private var updates
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         if updates.updateAvailable {
@@ -46,9 +46,9 @@ struct UpdateNoticeView: View {
                     .padding(.top, -8)
                 }
                 Button {
-                    openURL(updates.releaseURL)
+                    updates.startUpdate()
                 } label: {
-                    Text("Get").frame(maxWidth: .infinity).foregroundStyle(.white)
+                    Text(path.button).frame(maxWidth: .infinity).foregroundStyle(.white)
                 }
                 .glassButton()
             }
@@ -62,10 +62,9 @@ struct UpdateNoticeView: View {
         }
     }
 
+    private var path: UpdatePath { SideStore.updatePath }
+
     private var subtitle: String {
-        if let version = updates.latestVersion {
-            return "Reinstall AnyWhere \(version) from the release page."
-        }
-        return "Reinstall AnyWhere from the release page."
+        path.notice(version: updates.latestVersion ?? "the new version")
     }
 }
