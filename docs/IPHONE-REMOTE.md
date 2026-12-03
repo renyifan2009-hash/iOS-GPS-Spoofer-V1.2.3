@@ -367,7 +367,7 @@ if you skip step 6:
 | `NSLocalNetworkUsageDescription` | "SpoofRemote finds your Mac on this network…" | iOS asks before an app talks to the local network |
 | `NSBonjourServices` | `_iosgpsspoof._tcp`, `_remotepairing._tcp` | required to browse for the Mac, and (iPhone-only mode) to look up the port of this iPhone's own pairing service |
 | `NSAppTransportSecurity` ▸ `NSAllowsLocalNetworking` | YES | plain HTTP to local addresses |
-| `NSLocationWhenInUseUsageDescription` | "Shows where iOS reports this iPhone to be…" | the optional blue dot that confirms the simulated location, and the iPhone-only mode's background session |
+| `NSLocationWhenInUseUsageDescription` | "Opens the map where you are, and shows where iOS reports this iPhone to be…" | the blue dot: the map opens on it, and it confirms the simulated location; also the iPhone-only mode's background session |
 | `UIBackgroundModes` | `location` | the iPhone-only mode stays awake while it holds a location |
 | `CFBundleDocumentTypes`, `UTExportedTypeDeclarations` | `com.iosgpsspoof.mobiledevicepairing` (`.mobiledevicepairing`) | pairing files from the Mac open in AnyWhere |
 

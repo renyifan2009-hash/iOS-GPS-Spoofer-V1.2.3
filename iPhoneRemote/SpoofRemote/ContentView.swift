@@ -86,6 +86,12 @@ struct ContentView: View {
         }
     }
 
+    /// About how much of the map, from the bottom, the panel covers: the iPhone's location is shown
+    /// above it. (Folded down it's the title and the tabs; at full height the map buttons are hidden.)
+    private var panelCover: Double {
+        panelDetent == .collapsed ? 0.2 : Double(mediumFraction)
+    }
+
     /// The tab that's open.
     private var currentTab: MainTab {
         if showsMe { return .me }
@@ -116,8 +122,8 @@ struct ContentView: View {
                 // Find My's map buttons: in glass at the top right, the compass under them.
                 VStack(alignment: .trailing, spacing: 10) {
                     overMap("mapButtons", MapControlStack(hybrid: $mapHybrid,
-                                                          showsLocation: locations.showsReportedLocation) {
-                        withAnimation(Brand.snappy) { locations.toggleReportedLocation() }
+                                                          followsLocation: locations.isFollowingMyLocation) {
+                        withAnimation(Brand.snappy) { locations.tapMyLocation() }
                     })
                     MapCompass(scope: mapScope)
                     Spacer(minLength: 0)
@@ -221,6 +227,9 @@ struct ContentView: View {
             if connection.isPaired { connection.startBrowsing() }
             connection.startPolling()
             updates.checkIfDue()
+            // The map opens where the iPhone is. On the first launch, once the Welcome pages are done,
+            // so the location question doesn't come up over them.
+            if hasSeenIntro { locations.startAtMyLocation() }
             #if DEBUG
             // For screenshots in the Simulator: `-SpoofRemoteShow phoneSetup`
             // opens the setup sheet; `phoneStart` starts at Apple Park.
@@ -278,6 +287,10 @@ struct ContentView: View {
             }
             #endif
         }
+        .onChange(of: hasSeenIntro) { _, seen in
+            if seen { locations.startAtMyLocation() }
+        }
+        .onChange(of: panelCover, initial: true) { _, cover in locations.coveredBelow = cover }
         .task(id: source) {
             // Is LocalDevVPN on? The status pill says so before you tap Start, and if it's off it is
             // opened by itself (it comes straight back here).
