@@ -120,9 +120,21 @@ final class UpdateChecker {
         Task { await check() }
     }
 
-    /// Ask GitHub now and update the notice.
+    /// The request under way, if any: an automatic check and one asked for in Settings share it, so a slower,
+    /// older answer can't land after a newer one and put back an older tag.
+    private var inFlight: Task<Answer, Never>?
+
+    /// Ask GitHub now (or wait for the request already under way) and update the notice.
     @discardableResult
     func check() async -> Answer {
+        if let inFlight { return await inFlight.value }
+        let request = Task { await self.askGitHub() }
+        inFlight = request
+        defer { inFlight = nil }
+        return await request.value
+    }
+
+    private func askGitHub() async -> Answer {
         let answer = await Self.latestRelease()
         let defaults = UserDefaults.standard
         defaults.set(Date(), forKey: Self.lastCheckKey)

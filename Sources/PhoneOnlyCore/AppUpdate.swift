@@ -42,7 +42,9 @@ public enum SideStoreLink {
 
 /// How a new version gets onto this iPhone.
 public enum UpdatePath: Equatable, Sendable {
-    /// SideStore installed this copy: it installs the new version over it, and everything set up stays.
+    /// SideStore installed this copy: it installs the new version over it, and everything set up stays. (That
+    /// needs SideStore to still sign with the Apple ID it used then; with another one its copy gets another
+    /// bundle ID. AnyWhere can't see SideStore's account, and changing it means reinstalling every app anyway.)
     case sideStoreInPlace
     /// SideStore is on the iPhone but this copy came another way: SideStore installs a second copy, set up once.
     case sideStoreNewCopy
