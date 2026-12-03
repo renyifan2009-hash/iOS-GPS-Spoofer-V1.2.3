@@ -69,6 +69,13 @@ final class MyLocationTests: XCTestCase {
         XCTAssertFalse(LocationController.stillOn(here, now: CLLocationCoordinate2D(latitude: 35.6595, longitude: 139.7005)))
     }
 
+    func testOnlyALocationFromTheLastMinuteMovesTheMap() {
+        let now = Date()
+        XCTAssertTrue(MyLocationWatch.isFresh(now.addingTimeInterval(-5), now: now))
+        XCTAssertFalse(MyLocationWatch.isFresh(now.addingTimeInterval(-61), now: now))
+        XCTAssertFalse(MyLocationWatch.isFresh(now.addingTimeInterval(-3600), now: now))
+    }
+
     func testTheDotIsOnUntilTurnedOffAndStaysThatWay() {
         let key = LocationController.showsLocationKey
         let saved = UserDefaults.standard.object(forKey: key)

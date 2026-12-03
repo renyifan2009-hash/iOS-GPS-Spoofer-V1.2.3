@@ -315,13 +315,22 @@ final class MyLocationWatch: NSObject, CLLocationManagerDelegate {
     /// Calls `done` once with the iPhone's location: right away when a recent one is known, otherwise
     /// with the next. Only the latest request is answered; none is while location access is off.
     func request(_ done: @escaping (CLLocationCoordinate2D) -> Void) {
-        start()
-        if let latest, latest.time.timeIntervalSinceNow > -60 {
+        if let latest, Self.isFresh(latest.time) {
             waiting = nil
+            start()
             done(latest.coordinate)
-        } else {
-            waiting = done
+            return
         }
+        waiting = done
+        // Running updates only report a move of more than the distance filter, so an iPhone lying still
+        // would never answer: start them again, and iOS gives the current location now.
+        if wanted { manager.stopUpdatingLocation() }
+        start()
+    }
+
+    /// A location from the last minute. iOS can hand over an older one first, from before.
+    nonisolated static func isFresh(_ time: Date, now: Date = Date()) -> Bool {
+        now.timeIntervalSince(time) < 60
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -336,7 +345,7 @@ final class MyLocationWatch: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let last = locations.last else { return }
+        guard let last = locations.last, Self.isFresh(last.timestamp) else { return }
         let coordinate = last.coordinate, time = last.timestamp
         Task { @MainActor in
             self.latest = (coordinate, time)
