@@ -184,10 +184,11 @@ public struct TunnelFailure: Error, Equatable, Sendable, LocalizedError {
 
     /// What to do on cellular data alone, in order. iOS turns LocalDevVPN's connection away on
     /// cellular, but a connection made in Airplane Mode keeps going after Airplane Mode is turned off.
+    /// Drive Route has its own steps (`CellularDrive`): it can't plan its roads in Airplane Mode.
     public static let cellularSteps = [
         "Turn on Airplane Mode.",
         "Check that LocalDevVPN still says Connected.",
-        "Tap Start Here, or Drive Route.",
+        "Tap Start Here.",
         "Once it's running, turn Airplane Mode off. You're good to go.",
     ]
 

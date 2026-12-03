@@ -71,6 +71,29 @@ private final class FakeVPN: @unchecked Sendable {
     }
 }
 
+/// Cellular data on or off, as Airplane Mode leaves it: 10.7.0.1 only answers with it off (see `PhoneNetwork`).
+private final class FakeRadio: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cellular = true
+    var onCellular: Bool {
+        get { lock.withLock { cellular } }
+        set { lock.withLock { cellular = newValue } }
+    }
+    func probe() -> DeveloperPorts {
+        onCellular ? DeveloperPorts() : DeveloperPorts(remotePairing: [49152], lockdown: true)
+    }
+}
+
+/// Apple Maps without the network: each leg a straight road, counted.
+@MainActor
+private final class FakeMaps {
+    var legs = 0
+    func leg(_ a: StandaloneRoute.Point, _ b: StandaloneRoute.Point, _ driving: Bool) async throws -> AppleMapsLeg {
+        legs += 1
+        return AppleMapsLeg(points: [a, b], meters: StandaloneRoute.distance(a, b), expectedSeconds: nil)
+    }
+}
+
 private final class TestClock: @unchecked Sendable {
     private let lock = NSLock()
     private var date = Date()
@@ -458,5 +481,100 @@ final class StandaloneControlTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(350))
         XCTAssertEqual(engine.count, count)
         XCTAssertFalse(phone.isSpoofing)
+    }
+
+    // MARK: Drive Route with no Wi‑Fi
+
+    /// A road route: planning it needs Apple Maps, so the internet.
+    private func roadRoute() -> RouteRequest {
+        RouteRequest(waypoints: [.init(latitude: 0, longitude: 0), .init(latitude: 0, longitude: 0.001)],
+                     followRoads: true, speed: 10, realistic: false)
+    }
+
+    /// On cellular data the roads can be planned but iOS refuses the connection; in Airplane Mode it's the other
+    /// way round. The drive plans first, waits for Airplane Mode, starts, and keeps going once it's off again.
+    func testOnCellularDataAloneDriveRoutePlansThenStartsWhenAirplaneModeGoesOn() async throws {
+        let engine = FakeDevice(), radio = FakeRadio(), maps = FakeMaps()
+        let phone = try phone(engine, probe: { radio.probe() })
+        phone.networkChanged(cellularOnly: true)
+        let controls = PhoneMotionController(phone: phone, networkSettle: .milliseconds(10), planLeg: maps.leg)
+        let drive = Task { await controls.driveRoute(self.roadRoute()) }
+        let waiting = try await waitUntil { controls.waitingFor == .airplaneMode }
+        XCTAssertTrue(waiting, "planned, then waits for Airplane Mode")
+        XCTAssertEqual(maps.legs, 1, "the roads were planned on cellular data")
+        XCTAssertEqual(engine.attempts, 0, "no connection is tried while iOS would refuse it")
+        XCTAssertNil(phone.lastError, "waiting isn't a failure")
+        // Airplane Mode on: cellular data goes and LocalDevVPN answers.
+        radio.onCellular = false
+        phone.networkChanged(cellularOnly: false, online: false)
+        let started = await drive.value
+        XCTAssertTrue(started)
+        XCTAssertNil(controls.waitingFor)
+        XCTAssertEqual(controls.activity, "route")
+        // Airplane Mode off again: the drive goes on over the connection it has.
+        radio.onCellular = true
+        phone.networkChanged(cellularOnly: true)
+        let writes = engine.count
+        let moving = try await waitUntil { engine.count > writes }
+        XCTAssertTrue(moving, "still driving after Airplane Mode is off")
+        _ = await controls.stop()
+    }
+
+    /// Started in Airplane Mode: it connects at the first stop, then plans once Airplane Mode is off.
+    func testInAirplaneModeDriveRouteConnectsFirstThenPlansWhenTheInternetIsBack() async throws {
+        let engine = FakeDevice(), radio = FakeRadio(), maps = FakeMaps()
+        radio.onCellular = false
+        let phone = try phone(engine, probe: { radio.probe() })
+        phone.networkChanged(cellularOnly: false, online: false)
+        let controls = PhoneMotionController(phone: phone, networkSettle: .milliseconds(10), planLeg: maps.leg)
+        let drive = Task { await controls.driveRoute(self.roadRoute()) }
+        let waiting = try await waitUntil { controls.waitingFor == .internet }
+        XCTAssertTrue(waiting, "connected, then waits for the internet")
+        XCTAssertTrue(phone.isSpoofing, "the connection is open, holding the first stop")
+        XCTAssertEqual(phone.current?.longitude ?? -1, 0, accuracy: 1e-9)
+        XCTAssertEqual(maps.legs, 0, "nothing is planned without the internet")
+        // Airplane Mode off: cellular data is back.
+        radio.onCellular = true
+        phone.networkChanged(cellularOnly: true)
+        let started = await drive.value
+        XCTAssertTrue(started)
+        XCTAssertEqual(maps.legs, 1)
+        XCTAssertEqual(controls.activity, "route")
+        XCTAssertEqual(engine.clears, 0, "the real location never came back in between")
+        _ = await controls.stop()
+    }
+
+    func testStopWhileWaitingForAirplaneModeConnectsNothingLater() async throws {
+        let engine = FakeDevice(), radio = FakeRadio(), maps = FakeMaps()
+        let phone = try phone(engine, probe: { radio.probe() })
+        phone.networkChanged(cellularOnly: true)
+        let controls = PhoneMotionController(phone: phone, networkSettle: .milliseconds(10), planLeg: maps.leg)
+        let drive = Task { await controls.driveRoute(self.roadRoute()) }
+        let waiting = try await waitUntil { controls.waitingFor == .airplaneMode }
+        XCTAssertTrue(waiting)
+        _ = await controls.stop()
+        let started = await drive.value
+        XCTAssertFalse(started)
+        XCTAssertNil(controls.waitingFor)
+        XCTAssertFalse(controls.planning)
+        radio.onCellular = false
+        phone.networkChanged(cellularOnly: false, online: false)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(engine.attempts, 0, "a stopped drive doesn't start when Airplane Mode goes on")
+        XCTAssertFalse(phone.isSpoofing)
+    }
+
+    func testWaitingForAirplaneModeEndsAfterItsLimit() async throws {
+        let engine = FakeDevice(), radio = FakeRadio(), maps = FakeMaps()
+        let phone = try phone(engine, probe: { radio.probe() })
+        phone.networkChanged(cellularOnly: true)
+        let controls = PhoneMotionController(phone: phone, networkWaitLimit: .milliseconds(60),
+                                             networkSettle: .milliseconds(10), planLeg: maps.leg)
+        let started = await controls.driveRoute(roadRoute())
+        XCTAssertFalse(started)
+        XCTAssertEqual(controls.lastError, CellularDrive.gaveUpOnAirplaneMode)
+        XCTAssertNil(controls.waitingFor)
+        XCTAssertFalse(controls.planning)
+        XCTAssertEqual(engine.attempts, 0)
     }
 }
