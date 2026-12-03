@@ -2,10 +2,10 @@ import Foundation
 
 /// When the iPhone app asks GitHub for the newest release again.
 ///
-/// Once a day is plenty, and kind to GitHub's limit. But a check that never
-/// got through (no signal, a plane, a captive Wi-Fi page) says nothing about
-/// whether a release exists, so it must not use up the day: it tries again
-/// within the hour.
+/// Every few hours, so a tester gets a fix the same day; still far under
+/// GitHub's limit of 60 an hour. A check that never got through (no signal,
+/// a plane, a captive Wi-Fi page) says nothing about whether a release
+/// exists, so it must not count: it tries again within the hour.
 public enum UpdateSchedule {
     /// How a check ended.
     public enum Outcome: String, Equatable, Sendable {
@@ -16,8 +16,8 @@ public enum UpdateSchedule {
         case noConnection
     }
 
-    /// After GitHub answered.
-    public static let afterAnswer: TimeInterval = 24 * 3600
+    /// After GitHub answered. A few hours, so a fix released in the morning shows up the same day.
+    public static let afterAnswer: TimeInterval = 3 * 3600
     /// After a check that never got through.
     public static let afterNoConnection: TimeInterval = 3600
 

@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(OnDeviceController.self) private var phone
     @Environment(ConnectionManager.self) private var connection
     @Environment(LicenseStore.self) private var licenses
+    @Environment(UpdateChecker.self) private var updates
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @AppStorage("locationSource") private var source: LocationSource = .mac
@@ -101,6 +102,21 @@ struct SettingsView: View {
                 proSection
 
                 Section {
+                    Button {
+                        if updates.updateAvailable {
+                            updates.startUpdate()
+                        } else {
+                            Task { await updates.checkNow() }
+                        }
+                    } label: {
+                        if updates.updateAvailable, let version = updates.latestVersion {
+                            row("arrow.down.circle", "Update to \(version)")
+                        } else {
+                            row("arrow.triangle.2.circlepath", "Check for Updates",
+                                value: updates.checking ? "Checking…" : updates.checkNote)
+                        }
+                    }
+                    .disabled(updates.checking)
                     if let summary = SigningStatus.summary {
                         Label(summary, systemImage: SigningStatus.isEndingSoon ? "exclamationmark.circle" : "checkmark.seal")
                             .foregroundStyle(SigningStatus.isEndingSoon ? Brand.warningText : Color.primary)
@@ -117,8 +133,8 @@ struct SettingsView: View {
                     Text("Updates & 7-day signing")
                 } footer: {
                     Text(sideStoreInstalled
-                         ? "SideStore refreshes AnyWhere on this iPhone, with no computer: it renews it in the background, and a daily Shortcuts automation (Automation ▸ Time of Day ▸ SideStore “Refresh All Apps”) makes sure. New versions show up there too. Get Pairing File only works if SideStore has a pairing file of its own; if it says it can't find one, use Get from My Mac in This iPhone ▸ Set Up."
-                         : "SideStore isn't on this iPhone, so refresh AnyWhere the way you installed it. With SideStore it refreshes on this iPhone, with no computer, and new versions show up there.")
+                         ? "AnyWhere looks for a new version every few hours. When SideStore installed this copy, one tap updates it and keeps your pairing file and settings. SideStore also refreshes AnyWhere on this iPhone, with no computer: it renews it in the background, and a daily Shortcuts automation (Automation ▸ Time of Day ▸ SideStore “Refresh All Apps”) makes sure. Get Pairing File only works if SideStore has a pairing file of its own; if it says it can't find one, use Get from My Mac in This iPhone ▸ Set Up."
+                         : "AnyWhere looks for a new version every few hours. SideStore isn't on this iPhone, so a new version means installing it again the way you installed this one. With SideStore, one tap updates AnyWhere and keeps everything set up, and it refreshes on this iPhone with no computer.")
                 }
 
                 Section {
