@@ -45,10 +45,13 @@ final class LocationController {
     private(set) var recents: [Place] = []
 
     @ObservationIgnored private let geocoder = CLGeocoder()
-    @ObservationIgnored private let fix = MyLocationFix()
-    /// The camera last put on the iPhone's location: while the map is still there, the location
-    /// button is filled and a tap on it hides the blue dot.
+    @ObservationIgnored private let watch = MyLocationWatch()
+    /// Where iOS last said the iPhone is, kept current while the blue dot is showing.
+    private(set) var myLocation: CLLocationCoordinate2D?
+    /// The camera last put on the iPhone's location, and that location: while the map is still there
+    /// and the iPhone hasn't moved away, the location button is filled and a tap on it hides the dot.
     private var cameraOnMe: MapCameraPosition?
+    private var centeredOn: CLLocationCoordinate2D?
     /// How much of the map, from the bottom, the panel covers (0…1). The iPhone's location is shown in
     /// the middle of the part above it. ContentView keeps this current.
     @ObservationIgnored var coveredBelow: Double = 0.46
@@ -64,6 +67,7 @@ final class LocationController {
         favorites = Self.load(Self.favoritesKey)
         recents = Self.load(Self.recentsKey)
         showsReportedLocation = UserDefaults.standard.object(forKey: Self.showsLocationKey) as? Bool ?? true
+        watch.onChange = { [weak self] coordinate in self?.myLocation = coordinate }
     }
 
     // MARK: - Selection
@@ -154,7 +158,7 @@ final class LocationController {
     /// moved in the meantime. Not when the person turned the blue dot off.
     func startAtMyLocation() {
         guard Self.startsAtMyLocation(dotShown: showsReportedLocation, hasSelection: selection != nil,
-                                      authorization: fix.authorization) else { return }
+                                      authorization: watch.authorization) else { return }
         goToMyLocation(asked: false)
     }
 
@@ -166,13 +170,23 @@ final class LocationController {
     /// The map is on the iPhone's location (and the blue dot is showing).
     var isFollowingMyLocation: Bool { showsReportedLocation && isOnMyLocation }
 
-    private var isOnMyLocation: Bool { cameraOnMe != nil && camera == cameraOnMe }
+    private var isOnMyLocation: Bool {
+        guard let cameraOnMe, camera == cameraOnMe, let centeredOn else { return false }
+        return Self.stillOn(centeredOn, now: myLocation)
+    }
+
+    /// The map put on `centeredOn` still shows the iPhone where it is `now` (unknown counts as yes).
+    static func stillOn(_ centeredOn: CLLocationCoordinate2D, now: CLLocationCoordinate2D?) -> Bool {
+        guard let now else { return true }
+        let from = CLLocation(latitude: centeredOn.latitude, longitude: centeredOn.longitude)
+        return from.distance(from: CLLocation(latitude: now.latitude, longitude: now.longitude)) < 100
+    }
 
     /// The location button at the top right: show the blue dot and go to it, as in Maps; when the map
     /// is already there, hide the dot. With location access turned off, open AnyWhere's page in Settings.
     func tapMyLocation() {
         switch MyLocationTap.decide(dotShown: showsReportedLocation, following: isOnMyLocation,
-                                    authorization: fix.authorization) {
+                                    authorization: watch.authorization) {
         case .openSettings:
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         case .showAndCenter:
@@ -182,6 +196,7 @@ final class LocationController {
             goToMyLocation(asked: true)
         case .hide:
             setShowsReportedLocation(false)
+            watch.stop()   // and forget a request still waiting for a location
         }
     }
 
@@ -190,8 +205,9 @@ final class LocationController {
     /// the map while waiting.
     private func goToMyLocation(asked: Bool) {
         let before = camera
-        fix.request { [weak self] location in
-            guard let self, asked || (self.camera == before && self.selection == nil) else { return }
+        watch.request { [weak self] location in
+            guard let self, self.showsReportedLocation,
+                  asked || (self.camera == before && self.selection == nil) else { return }
             let center = Self.cameraCenter(showing: location, coveredBelow: self.coveredBelow,
                                            distance: Self.myLocationDistance)
             let target = MapCameraPosition.camera(MapCamera(centerCoordinate: center,
@@ -202,6 +218,7 @@ final class LocationController {
                 self.camera = target
             }
             self.cameraOnMe = target
+            self.centeredOn = location
         }
     }
 
@@ -254,60 +271,83 @@ enum MyLocationTap: Equatable {
     }
 }
 
-/// One location fix from iOS, asking for location access first when it hasn't been asked yet.
+/// Where iOS says the iPhone is, kept current while the blue dot is showing. Asks for location access
+/// the first time it's needed. Only while AnyWhere is on screen: it never runs in the background.
 @MainActor
-final class MyLocationFix: NSObject, CLLocationManagerDelegate {
+final class MyLocationWatch: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
+    private var wanted = false
     private var waiting: ((CLLocationCoordinate2D) -> Void)?
+    private var latest: (coordinate: CLLocationCoordinate2D, time: Date)?
+    /// Each new location.
+    var onChange: ((CLLocationCoordinate2D) -> Void)?
 
     override init() {
         super.init()
         manager.delegate = self
         // A few streets is plenty for showing the map around you, and comes quickly.
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        manager.distanceFilter = 25
     }
 
     var authorization: CLAuthorizationStatus { manager.authorizationStatus }
 
-    /// Calls `done` once with where iOS says the iPhone is. Only the latest request is answered; none
-    /// is when location access is off.
-    func request(_ done: @escaping (CLLocationCoordinate2D) -> Void) {
-        waiting = done
-        ask()
-    }
-
-    private func ask() {
+    func start() {
+        wanted = true
         switch manager.authorizationStatus {
         case .notDetermined:
-            // The answer comes to locationManagerDidChangeAuthorization, which asks again.
+            // The answer comes to locationManagerDidChangeAuthorization, which starts the updates.
             manager.requestWhenInUseAuthorization()
         case .authorizedWhenInUse, .authorizedAlways:
-            if let recent = manager.location, recent.timestamp.timeIntervalSinceNow > -60 {
-                deliver(recent.coordinate)
-            } else {
-                manager.requestLocation()
-            }
+            manager.startUpdatingLocation()
         default:
-            waiting = nil
+            break
         }
     }
 
-    private func deliver(_ coordinate: CLLocationCoordinate2D) {
-        let done = waiting
+    /// Stops the updates and forgets a request still waiting.
+    func stop() {
+        wanted = false
         waiting = nil
-        done?(coordinate)
+        manager.stopUpdatingLocation()
+    }
+
+    /// Calls `done` once with the iPhone's location: right away when a recent one is known, otherwise
+    /// with the next. Only the latest request is answered; none is while location access is off.
+    func request(_ done: @escaping (CLLocationCoordinate2D) -> Void) {
+        start()
+        if let latest, latest.time.timeIntervalSinceNow > -60 {
+            waiting = nil
+            done(latest.coordinate)
+        } else {
+            waiting = done
+        }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         Task { @MainActor in
-            if self.waiting != nil { self.ask() }
+            guard self.wanted else { return }
+            switch self.manager.authorizationStatus {
+            case .authorizedWhenInUse, .authorizedAlways: self.manager.startUpdatingLocation()
+            case .denied, .restricted: self.waiting = nil
+            default: break
+            }
         }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let coordinate = locations.last?.coordinate else { return }
-        Task { @MainActor in self.deliver(coordinate) }
+        guard let last = locations.last else { return }
+        let coordinate = last.coordinate, time = last.timestamp
+        Task { @MainActor in
+            self.latest = (coordinate, time)
+            self.onChange?(coordinate)
+            let done = self.waiting
+            self.waiting = nil
+            done?(coordinate)
+        }
     }
 
+    // A passing error (no fix yet) doesn't end the updates: the next location still answers a waiting
+    // request. A refusal comes to locationManagerDidChangeAuthorization.
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 }

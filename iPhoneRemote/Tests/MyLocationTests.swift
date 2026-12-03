@@ -60,6 +60,15 @@ final class MyLocationTests: XCTestCase {
         XCTAssertEqual(odd.latitude, here.latitude, accuracy: 1e-9)
     }
 
+    func testTheButtonGoesToTheIPhoneAgainOnceItHasMovedAway() {
+        let here = CLLocationCoordinate2D(latitude: 41.8790, longitude: -87.6359)
+        XCTAssertTrue(LocationController.stillOn(here, now: nil))
+        XCTAssertTrue(LocationController.stillOn(here, now: CLLocationCoordinate2D(latitude: 41.8794, longitude: -87.6359)))
+        // A teleport, or a walk of a few blocks: the map no longer shows where the iPhone is.
+        XCTAssertFalse(LocationController.stillOn(here, now: CLLocationCoordinate2D(latitude: 41.8810, longitude: -87.6359)))
+        XCTAssertFalse(LocationController.stillOn(here, now: CLLocationCoordinate2D(latitude: 35.6595, longitude: 139.7005)))
+    }
+
     func testTheDotIsOnUntilTurnedOffAndStaysThatWay() {
         let key = LocationController.showsLocationKey
         let saved = UserDefaults.standard.object(forKey: key)
