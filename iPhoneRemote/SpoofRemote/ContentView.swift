@@ -1158,7 +1158,8 @@ struct ContentView: View {
         if let wait = motion.waitingFor {
             DriveWaitCard(wait: wait)
                 .transition(.rise)
-        } else if !phone.isSpoofing, phone.onCellularOnly || cellularGuide || !phone.online {
+        } else if !phone.isSpoofing, phone.onCellularOnly || (route.followRoads && (cellularGuide || !phone.online)) {
+            // In Airplane Mode only roads need the internet: a straight-line route just connects and drives.
             if phone.onCellularOnly {
                 CellularStepsCard(title: "On cellular data only",
                                   lead: "iOS blocks LocalDevVPN on cellular, so the drive plans first:",
