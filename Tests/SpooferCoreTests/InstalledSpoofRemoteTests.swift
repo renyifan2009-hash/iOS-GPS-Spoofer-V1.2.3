@@ -48,6 +48,22 @@ final class InstalledSpoofRemoteTests: XCTestCase {
         XCTAssertLessThan(version, SpoofRemote.expected)
     }
 
+    /// iloader, AltStore and SideStore add the Apple ID's team to the bundle ID when they sign the app.
+    func testACopyASigningToolRenamedCounts() throws {
+        set("FAKE_PMD_SPOOFREMOTE", "signed")
+        XCTAssertEqual(try installed(), SpoofRemote.expected)
+    }
+
+    func testWithTwoCopiesTheNewestCounts() throws {
+        set("FAKE_PMD_SPOOFREMOTE", "both")
+        XCTAssertEqual(try installed(), SpoofRemote.expected)
+    }
+
+    func testAnotherAppWithASimilarBundleIDDoesNot() throws {
+        set("FAKE_PMD_SPOOFREMOTE", "lookalike")
+        XCTAssertNil(try installed())
+    }
+
     func testNotInstalledIsNilNotAnError() throws {
         set("FAKE_PMD_SPOOFREMOTE", "none")
         XCTAssertNil(try installed())

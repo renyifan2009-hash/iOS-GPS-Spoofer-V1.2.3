@@ -1,14 +1,15 @@
 # AnyWhere™
 
 Change your iPhone's GPS location from your Mac. Jump anywhere in the world,
-drive a route on real roads, or steer with a joystick. Nothing gets installed
-on the iPhone, and your real location comes back when you press **Stop**.
+drive a route on real roads, or steer with a joystick. The Mac app needs nothing
+installed on the iPhone, and your real location comes back when you press **Stop**.
 
 ![The Mac app driving a loop around Apple Park on real roads, following the iPhone's blue dot](img/mac-app.png)
 
-The iPhone app, AnyWhere, steers the Mac from your pocket:
+There's an iPhone app too. It steers the Mac from your pocket, or runs on its own. See
+[Put AnyWhere on your iPhone](#put-anywhere-on-your-iphone).
 
-**iPhone-only beta (not in a release yet):** in the iPhone app, choose **This iPhone** to run teleport,
+**iPhone-only beta:** in the iPhone app, choose **This iPhone** to run teleport,
 the joystick, routes and the stop-after timer on the iPhone itself, with the Mac turned off after setup.
 It can load Apple's developer-image files after the iPhone restarts. It has **not** been tried on a real
 iPhone; iOS 17.0–17.3 is an experimental attempt, and on iOS 26.4 and newer it may not work at all (Apple
@@ -100,6 +101,40 @@ If macOS asks whether Terminal can use your Downloads folder, click **Allow**.
    support onto the iPhone. This needs the internet and takes about a minute.
 
 The app shows a checklist. Each step gets a green tick when it's done.
+
+## Put AnyWhere on your iPhone
+
+You only need this for the iPhone app. The Mac app works without it.
+
+AnyWhere isn't in the App Store, and iPhones only open apps signed with an Apple ID. So
+downloading **AnyWhere.ipa** on the iPhone and tapping it does nothing. A free tool on your
+computer signs it and puts it on the iPhone. We suggest [iloader](https://iloader.app)
+(Mac, Windows and Linux). It isn't ours, and it asks for your Apple ID. If you'd rather not use
+your main one, make a second free Apple ID for this.
+
+1. On the computer, download **AnyWhere.ipa** from the
+   [Releases page](https://github.com/renyifan2009-hash/iOS-GPS-Spoofer-V1.2.3/releases/latest).
+   In the Mac app, **File ▸ Install AnyWhere on iPhone…** does it for you.
+2. Install the newest iloader. On Windows, install iTunes too.
+3. Plug in the iPhone, unlock it, and tap **Trust** if it asks.
+4. In iloader, sign in and click your iPhone. Then click **Import IPA** and choose
+   **AnyWhere.ipa**.
+5. On the iPhone, open **Settings ▸ General ▸ VPN & Device Management**, tap your Apple ID and
+   tap **Trust**.
+6. Turn on Developer Mode, if you haven't yet
+   ([step 3 above](#set-up-your-iphone-one-time)). Then open AnyWhere.
+
+With a free Apple ID the app opens for 7 days. When it stops, do step 4 again with the same Apple ID; your settings stay.
+
+| What you see | What to do |
+|---|---|
+| Sign-in fails with **503** or **-22410** | Apple changed its sign-in in November 2026 and older tools broke. Update iloader (2.4.3 or newer), click **Settings ▸ Reset Anisette State**, and sign in again. |
+| **0xe8008024** (the profile is banned) or **0xe8008018** (the identity is no longer valid) | Apple is refusing that Apple ID, not AnyWhere. [In one person's tests](https://github.com/nab138/iloader/issues/653) a different Apple ID worked on the same iPhone. |
+| It says you've reached the maximum number of apps | A free Apple ID allows 3 of these apps on an iPhone. Delete one and try again. |
+| **Untrusted Developer** when you open it | Do step 5. |
+| It asks for Developer Mode when you open it | Do step 6. |
+| iloader can't find the iPhone | Unlock it, use a cable that carries data, and tap **Trust**. |
+| It won't install on an older iPhone | AnyWhere needs iOS 17 or newer. |
 
 ## Use it
 
@@ -263,7 +298,7 @@ don't need them.
 ## Good to know
 
 - It uses the same feature as Apple's Xcode "Simulate Location". There's no
-  jailbreak, and nothing is installed on the iPhone.
+  jailbreak, and the Mac app installs nothing on the iPhone.
 - The fake location lasts while the app runs. Stop, quit or restart the iPhone
   to end it.
 - Wi-Fi can work after the first USB setup. In Finder, select your iPhone and

@@ -1,4 +1,5 @@
 import AppKit
+import PhoneOnlyCore
 import SpooferCore
 import SwiftUI
 
@@ -95,9 +96,11 @@ struct PhoneInstallSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("2. Sign it and put it on the iPhone").font(.system(size: 13, weight: .semibold))
             if installer.sideloaders.isEmpty {
-                Text("You need a signing tool. Sideloadly and AltStore are free, and both sign the app with your own Apple ID. Install one, then drag the file into it.")
+                Text("You need a signing tool. We suggest iloader: it's free and signs the app with your own Apple ID. Install it, then come back here.")
                     .font(.callout).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
+                    Button("Get iloader") { open("https://iloader.app") }
+                        .buttonStyle(BrandButtonStyle(kind: .primary, large: false))
                     Button("Get Sideloadly") { open("https://sideloadly.io") }
                         .buttonStyle(BrandButtonStyle(kind: .secondary, large: false))
                     Button("Get AltStore") { open("https://altstore.io") }
@@ -110,7 +113,13 @@ struct PhoneInstallSheet: View {
                     }
                     .buttonStyle(BrandButtonStyle(kind: .primary))
                 }
-                Text("If the tool doesn't take the file, drag it in from Finder.").font(.caption).foregroundStyle(.secondary)
+                if installer.sideloaders.contains(where: { !$0.takesFiles }) {
+                    Text("In iloader: sign in, click your iPhone, then click Import IPA and choose \(downloaded.url.lastPathComponent) in Downloads.")
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                }
+                if installer.sideloaders.contains(where: \.takesFiles) {
+                    Text("If the tool doesn't take the file, drag it in from Finder.").font(.caption).foregroundStyle(.secondary)
+                }
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("After it's installed").font(.system(size: 12, weight: .semibold))
@@ -119,6 +128,8 @@ struct PhoneInstallSheet: View {
                 Text("• A free Apple ID lets the app open for 7 days. Install it again from the same tool when it stops opening. A paid Apple Developer account lasts a year.")
             }
             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Button("It shows an error…") { open("https://github.com/\(Repository.slug)#put-anywhere-on-your-iphone") }
+                .buttonStyle(.link).font(.caption)
         }
     }
 

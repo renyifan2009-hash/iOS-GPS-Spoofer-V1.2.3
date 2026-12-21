@@ -157,6 +157,10 @@ final class PhoneInstaller {
         let configuration = NSWorkspace.OpenConfiguration()
         let url = downloaded.url
         let name = sideloader.name
+        guard sideloader.takesFiles else {
+            NSWorkspace.shared.openApplication(at: sideloader.appURL, configuration: configuration)
+            return
+        }
         // The handler runs on a system queue, so it must not be main-actor isolated itself.
         NSWorkspace.shared.open([url], withApplicationAt: sideloader.appURL, configuration: configuration) { @Sendable _, error in
             guard error != nil else { return }

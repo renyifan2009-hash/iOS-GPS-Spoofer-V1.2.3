@@ -105,7 +105,7 @@ enum DebugSnapshot {
         case "phone-install", "phone-install-ready":
             // The iPhone-app installer: empty, or after the download (a made-up file; nothing is fetched).
             if demo == "phone-install-ready" {
-                PhoneInstaller.shared.sideloaders = [PhoneApp.Sideloader(name: "Sideloadly", appURL: URL(fileURLWithPath: "/Applications/Sideloadly.app"))]
+                PhoneInstaller.shared.sideloaders = [PhoneApp.Sideloader(name: "iloader", appURL: URL(fileURLWithPath: "/Applications/iloader.app"))]
                 PhoneInstaller.shared.step = .ready(PhoneInstaller.Downloaded(
                     url: URL(fileURLWithPath: "/Users/you/Downloads/AnyWhere 1.1.ipa"),
                     info: PhoneApp.Info(bundleID: "com.iosgpsspoof.remote", version: "1.1", build: "3", displayName: "AnyWhere"),

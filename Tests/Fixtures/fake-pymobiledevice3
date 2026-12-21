@@ -36,6 +36,8 @@ Environment knobs:
   FAKE_PMD_SPOOFREMOTE=current|old|none|fail  which SpoofRemote `apps list`
                              reports: the current build, an old one, none
                              installed, or a failed read (default none)
+                             =signed is the current build under the bundle id a
+                             signing tool gives it, =both adds an old one next to it
 The pairing file export also imports pymobiledevice3 as a library: see
 fake-site/pymobiledevice3/__init__.py for the stand-in.
 """
@@ -137,6 +139,23 @@ elif args[:2] == ["apps", "list"]:
         apps["com.iosgpsspoof.remote"] = {
             "CFBundleShortVersionString": builds[which][0], "CFBundleVersion": builds[which][1],
             "CFBundleDisplayName": "SpoofRemote", "CFBundleIdentifier": "com.iosgpsspoof.remote",
+        }
+    if which in ("signed", "both"):
+        # iloader, AltStore and SideStore add the Apple ID's team to the bundle id.
+        signed = "com.iosgpsspoof.remote.FAKETEAM01"
+        apps[signed] = {
+            "CFBundleShortVersionString": builds["current"][0], "CFBundleVersion": builds["current"][1],
+            "CFBundleDisplayName": "AnyWhere", "CFBundleIdentifier": signed,
+        }
+    if which == "both":
+        apps["com.iosgpsspoof.remote"] = {
+            "CFBundleShortVersionString": builds["old"][0], "CFBundleVersion": builds["old"][1],
+            "CFBundleDisplayName": "SpoofRemote", "CFBundleIdentifier": "com.iosgpsspoof.remote",
+        }
+    if which == "lookalike":
+        apps["com.iosgpsspoof.remotecontrol"] = {
+            "CFBundleShortVersionString": "9.9", "CFBundleVersion": "99",
+            "CFBundleDisplayName": "Other", "CFBundleIdentifier": "com.iosgpsspoof.remotecontrol",
         }
     print(json.dumps(apps))
 elif args[:3] == ["developer", "dvt", "simulate-location"] and args[3:4] != ["clear"]:
