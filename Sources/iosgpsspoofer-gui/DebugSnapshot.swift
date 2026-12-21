@@ -213,6 +213,22 @@ enum DebugSnapshot {
             // ANYWHERE_PAIRING_DIR=<folder> to keep it off the real Desktop).
             model.openPairingFileAssistant()
             if demo == "pairing-ready" { model.createPairingFile() }
+        case "phone-install-live":
+            // The guide itself, watching for real: prints each step it moves to. Use a throwaway
+            // CFFIXED_USER_HOME, since it downloads the iPhone app into Downloads.
+            PhoneInstaller.shared.open()
+            Task { @MainActor in
+                var last: PhoneSetupGuide.Step?
+                while !Task.isCancelled {
+                    let step = PhoneSetupGuide.current(PhoneInstaller.shared.guideInputs(model))
+                    if step != last {
+                        print("GUIDE \(step)")
+                        fflush(stdout)
+                        last = step
+                    }
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+            }
         case "joystick":
             model.mode = .joystick
             model.setTarget(GeoPoint(40.7580, -73.9855), name: "Times Square, New York", focus: true)

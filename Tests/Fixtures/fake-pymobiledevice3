@@ -37,7 +37,8 @@ Environment knobs:
                              reports: the current build, an old one, none
                              installed, or a failed read (default none)
                              =signed is the current build under the bundle id a
-                             signing tool gives it, =both adds an old one next to it
+                             signing tool gives it, =both adds an old one next to it,
+                             =@FILE reads the word from a file each time
 The pairing file export also imports pymobiledevice3 as a library: see
 fake-site/pymobiledevice3/__init__.py for the stand-in.
 """
@@ -127,6 +128,9 @@ elif args[:2] == ["apps", "list"]:
     # `apps list` prints a JSON object keyed by bundle id. SpoofRemote's build
     # number is what the Mac checks against the version in its own code.
     which = os.environ.get("FAKE_PMD_SPOOFREMOTE", "none")
+    if which.startswith("@"):   # a file with one of the words, to change it while the app runs
+        with open(which[1:]) as f:
+            which = f.read().strip()
     if which == "fail":
         print("ERROR lockdown error: the iPhone is locked", file=sys.stderr)
         sys.exit(1)

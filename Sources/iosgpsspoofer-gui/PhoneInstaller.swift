@@ -67,7 +67,7 @@ final class PhoneInstaller {
     /// AnyWhere arriving on it, so the steps tick themselves off.
     func watch() async {
         #if DEBUG
-        if DebugSnapshot.isOn { return }   // a posed picture
+        if DebugSnapshot.isOn, DebugSnapshot.demo != "phone-install-live" { return }   // a posed picture
         #endif
         var round = 0
         while !Task.isCancelled {
