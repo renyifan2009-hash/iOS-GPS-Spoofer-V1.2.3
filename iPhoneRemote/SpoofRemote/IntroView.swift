@@ -260,7 +260,12 @@ private struct ConnectPage: View {
             .padding(.horizontal, 24)
             // What comes next, before it comes: iOS asks about the local network when the
             // search for the Mac starts.
-            Text("iOS will ask to find devices on your local network. Tap Allow.")
+            VStack(spacing: 6) {
+                Text("iOS will ask to find devices on your local network. Tap Allow.")
+                if PhonePairing.isAvailable {
+                    Text("No Mac? Tap Set Up This iPhone, then Pair Here.")
+                }
+            }
             .font(.footnote)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)

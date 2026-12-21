@@ -104,6 +104,7 @@ final class PhoneInstaller {
     func open() {
         sideloaders = PhoneApp.installedSideloaders()
         if case .failed = step { step = .idle }
+        forgetMissingDownload()
         checkedUDID = nil       // read the iPhone afresh
         supportUDID = nil
         reinstalling = false
@@ -179,8 +180,14 @@ final class PhoneInstaller {
     /// It stopped opening after its 7 days: go back to installing it.
     func installAgain() {
         reinstalling = true
+        forgetMissingDownload()
         if case .ready = step { return }
         fetch()
+    }
+
+    /// The downloaded file may have been thrown away since: then it has to be downloaded again.
+    private func forgetMissingDownload() {
+        if case .ready(let downloaded) = step, !FileManager.default.fileExists(atPath: downloaded.url.path) { step = .idle }
     }
 
     // MARK: - Getting the app
