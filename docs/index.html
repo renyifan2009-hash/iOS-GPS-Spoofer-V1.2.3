@@ -433,7 +433,7 @@ pre { margin: 0; padding: 16px 18px; background: var(--void); border-radius: 16p
     <div class="setup">
       <div class="setup-intro">
         <h2 id="setup-title" class="reveal">Set up once</h2>
-        <p class="reveal" style="--d:80ms">AnyWhere installs with SideStore and a free Apple ID. After a one-time setup with your Mac, it changes the location from the iPhone alone. On iOS 27, Pair Here does it without a Mac.</p>
+        <p class="reveal" style="--d:80ms">The Mac app walks you through it: it gets the iPhone app, and a free tool called iloader installs it with your Apple ID. After that, the iPhone changes its location on its own. On iOS 27, Pair Here does it without a Mac.</p>
         <figure class="reveal" style="--d:160ms">
           <img src="media/setup-code.webp" width="900" height="1136" alt="The setup screen on the iPhone: Get from My Mac, then a card saying Click Allow on your Mac only if it shows the code 421 943." loading="lazy">
           <figcaption class="small muted">Get from My Mac: allow it on the Mac only when both screens show the same code.</figcaption>
@@ -444,9 +444,9 @@ pre { margin: 0; padding: 16px 18px; background: var(--void); border-radius: 16p
         <span class="grabber" aria-hidden="true"></span>
         <h3>Once, with your Mac</h3>
         <ol>
-          <li><span>Install AnyWhere with SideStore</span><span>free Apple ID</span></li>
+          <li><span>Open the Mac app and choose File ▸ Set Up AnyWhere on iPhone…</span><span>free</span></li>
+          <li><span>Install AnyWhere with iloader</span><span>free Apple ID</span></li>
           <li><span>Turn on Developer Mode</span><span>in Settings</span></li>
-          <li><span>Plug in and open AnyWhere on the Mac</span><span>free Mac app</span></li>
           <li><span>Tap Get from My Mac, then Allow</span><span>same code on both</span></li>
         </ol>
         <h3>Once, on the iPhone</h3>
@@ -518,7 +518,7 @@ pre { margin: 0; padding: 16px 18px; background: var(--void); border-radius: 16p
           <h3>Free</h3>
           <div class="price"><div><span>The first 3 days</span><span class="num">$0</span></div><p>Everything, before you pick a plan.</p></div>
           <div class="price"><div><span>The Mac app</span><span class="num">$0</span></div><p>Teleport, routes and the joystick from your Mac, over USB or Wi‑Fi.</p></div>
-          <div class="price"><div><span>Updates</span><span class="num">$0</span></div><p>New versions show up in SideStore.</p></div>
+          <div class="price"><div><span>Updates</span><span class="num">$0</span></div><p>For the Mac app and the iPhone app.</p></div>
         </div>
       </div>
       <p class="price-note small muted">Prices in US dollars. Payments are handled by Stripe. Subscriptions renew until you cancel, which you can do any time from the app's Settings.</p>
@@ -530,10 +530,10 @@ pre { margin: 0; padding: 16px 18px; background: var(--void); border-radius: 16p
       <h2 id="faq-title" class="reveal">Before you install</h2>
       <div class="answers reveal" style="--d:80ms">
         <p><b>Do I need to jailbreak?</b> No. AnyWhere uses the location service Apple built for developers, the same one Xcode uses. Developer Mode is free and lives in the iPhone's own Settings.</p>
-        <p><b>Do I need a paid developer account?</b> No. SideStore signs AnyWhere with a free Apple ID.</p>
+        <p><b>Do I need a paid developer account?</b> No. iloader signs AnyWhere with a free Apple ID.</p>
         <p><b>Does every app see the new location?</b> Yes. It changes the location iOS itself reports, so Maps, the weather and every other app see the same place.</p>
         <p><b>How do I get my real location back?</b> Press Stop. If anything ever goes wrong, restarting the iPhone brings it back too.</p>
-        <p><b>What about the 7-day signing?</b> A free Apple ID signs apps for 7 days. SideStore renews AnyWhere on the iPhone in the background, and AnyWhere reminds you a day before it runs out.</p>
+        <p><b>What about the 7-day signing?</b> A free Apple ID signs apps for 7 days. AnyWhere reminds you a day before it runs out. Then you install it again the same way, and your setup stays.</p>
         <p><b>Which iPhones work?</b> The iPhone app needs iOS 17 or later. The Mac app also works with older iPhones. Running from the iPhone alone is in beta.</p>
         <p><b>Do I need a Mac?</b> For setup, usually: the Mac makes the pairing file and sends it with Get from My Mac. On iOS 27, Pair Here makes it on the iPhone. After that, the iPhone runs it alone.</p>
         <p><b>Does it work on cellular data?</b> On Wi‑Fi, yes. On cellular alone, iOS blocks LocalDevVPN, so turn on Airplane Mode, tap Start, then turn Airplane Mode off; the location keeps going. AnyWhere shows these steps when you need them.</p>
@@ -548,7 +548,7 @@ pre { margin: 0; padding: 16px 18px; background: var(--void); border-radius: 16p
     <form id="get-form" action="https://github.com/renyifan2009-hash/iOS-GPS-Spoofer-V1.2.3/releases/latest" method="get">
       <h2 id="get-title" class="reveal">Get AnyWhere for <select id="platform" aria-label="Device"><option value="iphone">iPhone</option><option value="mac">Mac</option></select> <a class="go" id="go" href="https://github.com/renyifan2009-hash/iOS-GPS-Spoofer-V1.2.3/releases/latest/download/AnyWhere.ipa">Download</a></h2>
     </form>
-    <p class="explain reveal" id="explain" style="--d:80ms">The latest AnyWhere.ipa, to install with SideStore or another sideloading tool. Prefer the Mac? <a class="link" href="https://github.com/renyifan2009-hash/iOS-GPS-Spoofer-V1.2.3/releases/latest">Get the free Mac app</a>.</p>
+    <p class="explain reveal" id="explain" style="--d:80ms">The latest AnyWhere.ipa, to put on the iPhone from a computer. Opening it on the iPhone does nothing. Prefer the Mac? <a class="link" href="https://github.com/renyifan2009-hash/iOS-GPS-Spoofer-V1.2.3/releases/latest">Get the free Mac app</a>.</p>
 
     <div class="other">
       <div class="sheet reveal">
@@ -693,7 +693,7 @@ pre { margin: 0; padding: 16px 18px; background: var(--void); border-radius: 16p
       explain.innerHTML = 'The latest release page: open AnyWhere’s .dmg there. It runs on macOS 14 or later and is free. On an iPhone? <a class="link" href="' + repo + '/releases/latest/download/AnyWhere.ipa">Get the .ipa</a>.';
     } else {
       go.href = repo + '/releases/latest/download/AnyWhere.ipa';
-      explain.innerHTML = 'The latest AnyWhere.ipa, to install with SideStore or another sideloading tool. Prefer the Mac? <a class="link" href="' + repo + '/releases/latest">Get the free Mac app</a>.';
+      explain.innerHTML = 'The latest AnyWhere.ipa, to put on the iPhone from a computer. Opening it on the iPhone does nothing. Prefer the Mac? <a class="link" href="' + repo + '/releases/latest">Get the free Mac app</a>.';
     }
   });
   document.getElementById('get-form').addEventListener('submit', (e) => { e.preventDefault(); location.href = go.href; });

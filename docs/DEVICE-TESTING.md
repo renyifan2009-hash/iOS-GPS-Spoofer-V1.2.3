@@ -40,10 +40,13 @@ for the first pass. It is the file CI builds and starts.
 
 | # | Do this | You should see | OK? |
 |---|---|---|---|
-| C1 | File ▸ **Install AnyWhere on iPhone…** with the iPhone plugged in. | It says whether AnyWhere is on the iPhone and which version. | |
-| C2 | Click **Get the iPhone app**. | "Got AnyWhere …", the checksum line, a file in Downloads. (Needs a release that has `AnyWhere.ipa` and `SHA256SUMS.txt`.) | |
-| C3 | With Sideloadly or AltStore installed: click **Open in …**. | The tool opens with the file. It asks for your Apple ID itself. | |
-| C4 | After installing: trust your Apple ID on the iPhone, turn on Developer Mode. | AnyWhere opens on the iPhone. | |
+| C1 | File ▸ **Set Up AnyWhere on iPhone…** with the iPhone plugged in and AnyWhere not on it. | Step 1 is ticked and the app downloads by itself into Downloads. (Needs a release that has `AnyWhere.ipa` and `SHA256SUMS.txt`.) | |
+| C2 | Click **Get iloader** and drag it to Applications, with the window still open. | Step 2 ticks itself within a few seconds. | |
+| C3 | Follow step 3: sign in to iloader, click the iPhone, **Import IPA**. | Step 3 ticks itself within about 10 seconds of the app landing on the iPhone. | |
+| C4 | Look at step 4 with the iPhone plugged in and unlocked. | It says Apple's developer support is loading, then loaded. | |
+| C5 | Follow step 4 to the end. | AnyWhere opens, the code pairs it, the pairing file arrives, and **Start Here** moves the iPhone. | |
+| C6 | Restart the iPhone and tap **Start Here** before plugging it in. Then plug it in and open the guide. | The iPhone says developer support isn't loaded and names the guide. After the guide loads it, **Start Here** works. | |
+| C7 | Click **AnyWhere stopped opening? Install it again…**. | The guide goes back to the install steps, and **It's Installed** returns to step 4. | |
 
 ## D. Updating without breaking anything
 

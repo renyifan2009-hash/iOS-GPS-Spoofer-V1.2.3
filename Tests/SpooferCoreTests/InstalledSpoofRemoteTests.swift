@@ -48,6 +48,35 @@ final class InstalledSpoofRemoteTests: XCTestCase {
         XCTAssertLessThan(version, SpoofRemote.expected)
     }
 
+    /// iloader, AltStore and SideStore add the Apple ID's team to the bundle ID when they sign the app.
+    func testACopyASigningToolRenamedCounts() throws {
+        set("FAKE_PMD_SPOOFREMOTE", "signed")
+        XCTAssertEqual(try installed(), SpoofRemote.expected)
+    }
+
+    func testWithTwoCopiesTheNewestCounts() throws {
+        set("FAKE_PMD_SPOOFREMOTE", "both")
+        XCTAssertEqual(try installed(), SpoofRemote.expected)
+    }
+
+    func testAnotherAppWithASimilarBundleIDDoesNot() throws {
+        set("FAKE_PMD_SPOOFREMOTE", "lookalike")
+        XCTAssertNil(try installed())
+    }
+
+    // MARK: Apple's developer support, which Start Here on the iPhone needs
+
+    func testDeveloperSupportThatIsAlreadyLoadedIsFine() throws {
+        XCTAssertNoThrow(try pmd.loadDeveloperSupport(udid: "00008110-000DEMO0000DEMO"))
+        set("FAKE_PMD_MOUNT", "already")
+        XCTAssertNoThrow(try pmd.loadDeveloperSupport(udid: "00008110-000DEMO0000DEMO"))
+    }
+
+    func testDeveloperSupportThatCannotLoadThrows() {
+        set("FAKE_PMD_MOUNT", "fail")
+        XCTAssertThrowsError(try pmd.loadDeveloperSupport(udid: "00008110-000DEMO0000DEMO"))
+    }
+
     func testNotInstalledIsNilNotAnError() throws {
         set("FAKE_PMD_SPOOFREMOTE", "none")
         XCTAssertNil(try installed())

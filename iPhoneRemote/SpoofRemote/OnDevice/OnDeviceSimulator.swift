@@ -110,8 +110,7 @@ final class OnDeviceSimulator {
                        rsd_service_available(handshake, "com.apple.instruments.dtservicehub", &instrumentsAvailable))
         guard !instrumentsAvailable else { return false }
         guard let directory else {
-            throw TunnelFailure(step: .developerImage, route: route,
-                                message: "No developer image is stored on this iPhone. Import the Apple DDI folder in Set Up.")
+            throw TunnelFailure.noDeveloperImage(route: route)
         }
         let bundle: DeveloperImageBundle
         do { bundle = try DeveloperImageBundle(directory: directory) }

@@ -67,6 +67,15 @@ struct WelcomeView: View {
                         .help("Already installed the helper tool yourself? Pick the pymobiledevice3 program.")
                 }
                 Spacer()
+                Button("Set Up the iPhone App…") {
+                    model.finishWelcome()
+                    // A sheet can't open while this one is closing.
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(450))
+                        PhoneInstaller.shared.open()
+                    }
+                }
+                .buttonStyle(BrandButtonStyle(kind: .secondary, large: false))
                 Button {
                     model.finishWelcome()
                 } label: {

@@ -4,7 +4,7 @@ import PhoneOnlyCore
 
 /// Getting the AnyWhere iPhone app (an `.ipa`) from the project's GitHub release, and making
 /// sure it is the right file before it goes to the tool that signs it with the person's own
-/// Apple ID (Sideloadly, AltStore, SideStore). Nothing here signs anything or touches an Apple
+/// Apple ID (iloader, Sideloadly, AltStore, SideStore). Nothing here signs anything or touches an Apple
 /// ID: signing needs Apple's own services and the person's credentials, so it stays with a tool
 /// they trust (docs/design/iphone-standalone.md explains why).
 public enum PhoneApp {
@@ -131,6 +131,8 @@ public enum PhoneApp {
     public struct Sideloader: Equatable, Sendable {
         public let name: String
         public let appURL: URL
+        /// iloader has an Import IPA button instead of taking a file opened with it.
+        public var takesFiles: Bool { name != "iloader" }
 
         public init(name: String, appURL: URL) {
             self.name = name
@@ -142,6 +144,7 @@ public enum PhoneApp {
     public static func installedSideloaders(in directories: [URL] = standardApplicationDirectories,
                                             fileManager fm: FileManager = .default) -> [Sideloader] {
         let known: [(String, [String])] = [
+            ("iloader", ["iloader.app"]),
             ("Sideloadly", ["Sideloadly.app"]),
             ("AltStore", ["AltServer.app", "AltStore.app"]),
             ("SideStore", ["SideServer.app", "SideStore.app", "SideStore Installer.app"]),

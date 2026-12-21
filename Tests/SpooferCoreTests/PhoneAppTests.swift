@@ -147,9 +147,11 @@ final class PhoneAppTests: XCTestCase {
         let apps = root.appendingPathComponent("Applications")
         try FileManager.default.createDirectory(at: apps.appendingPathComponent("Sideloadly.app"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: apps.appendingPathComponent("AltServer.app"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: apps.appendingPathComponent("iloader.app"), withIntermediateDirectories: true)
         let found = PhoneApp.installedSideloaders(in: [apps])
-        XCTAssertEqual(found.map(\.name), ["Sideloadly", "AltStore"])
-        XCTAssertEqual(found.first?.appURL.lastPathComponent, "Sideloadly.app")
+        XCTAssertEqual(found.map(\.name), ["iloader", "Sideloadly", "AltStore"])
+        XCTAssertEqual(found.map(\.takesFiles), [false, true, true])
+        XCTAssertEqual(found.first?.appURL.lastPathComponent, "iloader.app")
         XCTAssertTrue(PhoneApp.installedSideloaders(in: [root.appendingPathComponent("none")]).isEmpty)
     }
 }

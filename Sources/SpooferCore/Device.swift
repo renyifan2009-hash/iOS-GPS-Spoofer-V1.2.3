@@ -375,6 +375,11 @@ extension Pymobiledevice3 {
     /// the lockdown installation-proxy service, so it works whenever the
     /// iPhone is plugged in and trusted, with no developer tunnel.
     ///
+    /// The tools that sign the app with a person's own Apple ID (iloader,
+    /// AltStore, SideStore) add that account's team to the bundle id, so
+    /// `com.iosgpsspoof.remote.ABCDE12345` is AnyWhere too. With more than one
+    /// copy on the iPhone, the newest counts.
+    ///
     /// Throws when the list can't be read, or an installed SpoofRemote reports
     /// no version: the caller stays quiet and logs it. Not installed is nil,
     /// not an error.
@@ -384,15 +389,33 @@ extension Pymobiledevice3 {
               let apps = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
             throw SpoofError("couldn't read the installed-apps list from the iPhone")
         }
-        guard let app = apps[SpoofRemote.bundleID] as? [String: Any] else {
+        let copies = apps.compactMap { id, info in
+            id == SpoofRemote.bundleID || id.hasPrefix(SpoofRemote.bundleID + ".") ? info as? [String: Any] : nil
+        }
+        guard !copies.isEmpty else {
             return nil  // AnyWhere isn't installed: nothing to say.
         }
-        let short = Self.appInfoString(app["CFBundleShortVersionString"])
-        let build = Self.appInfoString(app["CFBundleVersion"])
-        guard !short.isEmpty || !build.isEmpty else {
+        let versions = copies.compactMap { app -> SpoofRemoteVersion? in
+            let short = Self.appInfoString(app["CFBundleShortVersionString"])
+            let build = Self.appInfoString(app["CFBundleVersion"])
+            return short.isEmpty && build.isEmpty ? nil : SpoofRemoteVersion(marketing: short, build: build)
+        }
+        guard let newest = versions.max() else {
             throw SpoofError("SpoofRemote is installed but reports no version")
         }
-        return SpoofRemoteVersion(marketing: short, build: build)
+        return newest
+    }
+
+    /// Load Apple's developer support (the developer disk image) on the iPhone. Changing the
+    /// location needs it, from the Mac and from the iPhone app alike, and it stays until the
+    /// iPhone restarts. Loading it twice is fine.
+    public func loadDeveloperSupport(udid: String) throws {
+        do {
+            _ = try run(["mounter", "auto-mount", "--udid", udid], timeout: 180)
+        } catch {
+            // Older helpers call this an error.
+            guard "\(error)".lowercased().contains("already mounted") else { throw error }
+        }
     }
 
     /// A value from the apps plist as a string (usually a String, sometimes a

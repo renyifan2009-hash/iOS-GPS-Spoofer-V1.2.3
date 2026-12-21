@@ -155,7 +155,10 @@ struct ContentView: View {
             PairingView()
         }
         .sheet(isPresented: $showPhoneSetup) {
-            PhoneOnlySetupView()
+            PhoneOnlySetupView {
+                if !isBusy { source = .thisPhone }
+                showsMe = false
+            }
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
@@ -199,10 +202,15 @@ struct ContentView: View {
                 showPairing = true
             }
         }) {
-            IntroView { pairNow in
+            IntroView { exit in
                 hasSeenIntro = true
-                pairAfterIntro = pairNow
-                showIntro = false
+                if exit == .setUpPhone {
+                    source = .thisPhone
+                    presentPhoneSetup()
+                } else {
+                    pairAfterIntro = exit == .findMac
+                    showIntro = false
+                }
             }
         }
         .onAppear {
@@ -252,6 +260,8 @@ struct ContentView: View {
             default: break
             }
             switch UserDefaults.standard.string(forKey: "SpoofRemoteShow") {
+            case "intro":
+                showIntro = true
             case "phoneSetup":
                 showPhoneSetup = true
             case "phoneDemo":
@@ -447,7 +457,7 @@ struct ContentView: View {
     /// intro or another sheet is up is lost, so those go first.
     private func presentPhoneSetup() {
         let otherUp = showIntro || showSearch || showPairing
-        pairAfterIntro = false      // the intro's "Find My Mac" would open the Mac sheet next
+        pairAfterIntro = false      // the intro's "Just Control My Mac" would open the Mac sheet next
         showIntro = false
         showSearch = false
         showPairing = false

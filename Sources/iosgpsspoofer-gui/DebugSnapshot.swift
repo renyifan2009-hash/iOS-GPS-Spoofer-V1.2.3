@@ -102,13 +102,19 @@ enum DebugSnapshot {
             if case .working = model.pairingFileState { return }
             guard model.showPairingFile else { return }
             content = AnyView(PairingFileSheet().environment(model))
-        case "phone-install", "phone-install-ready":
+        case "phone-install", "phone-install-ready", "phone-install-tool", "phone-install-other", "phone-install-done":
             // The iPhone-app installer: empty, or after the download (a made-up file; nothing is fetched).
-            if demo == "phone-install-ready" {
-                PhoneInstaller.shared.sideloaders = [PhoneApp.Sideloader(name: "Sideloadly", appURL: URL(fileURLWithPath: "/Applications/Sideloadly.app"))]
+            // -tool: the app is here and iloader isn't. -done: it's on the iPhone. All wait for the iPhone.
+            guard demo == "phone-install" || model.developerModeEnabled != nil else { return }
+            if demo == "phone-install-done" {
+                PhoneInstaller.shared.onPhone = .installed("1.4.5 (17)")
+                PhoneInstaller.shared.support = .ready
+            } else if demo != "phone-install" {
+                if demo == "phone-install-other" { PhoneInstaller.shared.sideloaders = [PhoneApp.Sideloader(name: "Sideloadly", appURL: URL(fileURLWithPath: "/Applications/Sideloadly.app"))] }
+                if demo == "phone-install-ready" { PhoneInstaller.shared.sideloaders = [PhoneApp.Sideloader(name: "iloader", appURL: URL(fileURLWithPath: "/Applications/iloader.app"))] }
                 PhoneInstaller.shared.step = .ready(PhoneInstaller.Downloaded(
-                    url: URL(fileURLWithPath: "/Users/you/Downloads/AnyWhere 1.1.ipa"),
-                    info: PhoneApp.Info(bundleID: "com.iosgpsspoof.remote", version: "1.1", build: "3", displayName: "AnyWhere"),
+                    url: URL(fileURLWithPath: "/Users/you/Downloads/AnyWhere 1.4.5.ipa"),
+                    info: PhoneApp.Info(bundleID: "com.iosgpsspoof.remote", version: "1.4.5", build: "17", displayName: "AnyWhere"),
                     checksumVerified: true))
                 PhoneInstaller.shared.onPhone = .notInstalled
             }
@@ -201,13 +207,34 @@ enum DebugSnapshot {
                 while model.directionsState == .computing { try? await Task.sleep(for: .milliseconds(200)) }
                 model.startRoute()
             }
-        case "welcome", "phone-install", "phone-install-ready", "footer":
+        case "welcome", "phone-install", "phone-install-ready", "phone-install-tool", "phone-install-other", "phone-install-done", "footer":
             break   // rendered by renderOffscreenIfRequested
         case "pairing", "pairing-ready":
             // The pairing-file assistant, empty or after making the file (use
             // ANYWHERE_PAIRING_DIR=<folder> to keep it off the real Desktop).
             model.openPairingFileAssistant()
             if demo == "pairing-ready" { model.createPairingFile() }
+        case "phone-install-live":
+            // The guide itself, watching for real: prints each step it moves to. Use a throwaway
+            // CFFIXED_USER_HOME, since it downloads the iPhone app into Downloads.
+            PhoneInstaller.shared.open()
+            Task { @MainActor in
+                var last: PhoneSetupGuide.Step?
+                var lastSupport = PhoneInstaller.Support.notYet
+                while !Task.isCancelled {
+                    let step = PhoneSetupGuide.current(PhoneInstaller.shared.guideInputs(model))
+                    if step != last {
+                        print("GUIDE \(step)")
+                        last = step
+                    }
+                    if PhoneInstaller.shared.support != lastSupport {
+                        lastSupport = PhoneInstaller.shared.support
+                        print("SUPPORT \(lastSupport)")
+                    }
+                    fflush(stdout)
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+            }
         case "joystick":
             model.mode = .joystick
             model.setTarget(GeoPoint(40.7580, -73.9855), name: "Times Square, New York", focus: true)

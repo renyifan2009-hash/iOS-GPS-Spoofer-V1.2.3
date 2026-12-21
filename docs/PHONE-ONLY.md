@@ -2,7 +2,7 @@
 
 The iPhone app can execute teleport, joystick and routes locally with the Mac powered off after setup. This implementation targets iOS 17+, but **has not been verified across physical devices or all iOS versions**. iOS 17.0–17.3 only attempts Remote Pairing; its local tunnel is unverified. iOS 17.4+ also has a lockdown/CoreDeviceProxy fallback when that service is reachable.
 
-These standalone additions shipped in 2.6.0, with the iPhone app 1.3 (build 6). The IPA on the release page still needs signing through your sideloading tool; with SideStore, add the AnyWhere source from Settings ▸ Updates & 7-day signing.
+These standalone additions shipped in 2.6.0, with the iPhone app 1.3 (build 6). The IPA on the release page still needs signing: on the Mac, **File ▸ Set Up AnyWhere on iPhone…** goes through all of it, and the [README](../README.md#put-anywhere-on-your-iphone) has the same steps by hand. With SideStore, add the AnyWhere source from Settings ▸ Updates & 7-day signing.
 
 ## Set up once
 
@@ -14,7 +14,7 @@ These standalone additions shipped in 2.6.0, with the iPhone app 1.3 (build 6). 
    Remote Pairing requires the file's Remote Pairing identity; a lockdown-only file cannot use that path. Export eligibility on iOS 17 does not guarantee that Remote Pairing export succeeds there.
 3. Install [LocalDevVPN](https://apps.apple.com/app/localdevvpn/id6755608044), open it and tap Connect. It routes the phone's developer traffic back to itself; no runtime Mac server is involved in **This iPhone** mode.
 4. Allow location permission for AnyWhere's background activity session.
-5. For use after a phone restart, copy a matching **extracted Apple developer-image folder** to Files on the iPhone. In **This iPhone ▸ Set Up ▸ Choose Developer Image Folder**, select the directory containing `BuildManifest.plist` and its payloads. See [the device test guide](PHONE-STANDALONE-TESTING.md) for personalized and Cryptex bundles.
+5. Start Here needs Apple's developer support, which the iPhone drops when it restarts. **File ▸ Set Up AnyWhere on iPhone…** on the Mac loads it whenever the iPhone is plugged in. To do without a computer after a restart, copy a matching **extracted Apple developer-image folder** to Files on the iPhone. In **This iPhone ▸ Set Up ▸ Choose Developer Image Folder**, select the directory containing `BuildManifest.plist` and its payloads. See [the device test guide](PHONE-STANDALONE-TESTING.md) for personalized and Cryptex bundles.
 
 Pairing material stays in the device-only Keychain. Developer images are retained locally and excluded from backup. The app validates payload digests, then uses idevice and Apple's signing service to personalize/mount support if Instruments is absent. Apple may reject an image that is wrong for the device/build. Internet may be needed for personalization. After mounting, a fresh tunnel refreshes the advertised developer services.
 

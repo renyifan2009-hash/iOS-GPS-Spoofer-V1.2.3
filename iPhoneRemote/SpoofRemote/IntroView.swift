@@ -3,13 +3,23 @@ import SwiftUI
 /// First-launch introduction: three pages over a drifting aurora, each with
 /// its own choreographed entrance. Ends by offering to pair with the Mac.
 struct IntroView: View {
-    /// `true` when the person tapped "Find My Mac".
-    var onFinish: (_ pairNow: Bool) -> Void
+    /// What the person chose to do next.
+    enum Exit { case setUpPhone, findMac, skip }
+    var onFinish: (Exit) -> Void
 
-    @State private var page = 0
+    @State private var page = IntroView.firstPage
     @State private var forward = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let pageCount = 3
+
+    /// The first page. `-SpoofRemoteIntroPage 2` starts on another one, for screenshots.
+    private static var firstPage: Int {
+        #if DEBUG
+        min(2, max(0, UserDefaults.standard.integer(forKey: "SpoofRemoteIntroPage")))
+        #else
+        0
+        #endif
+    }
 
     var body: some View {
         ZStack {
@@ -17,15 +27,12 @@ struct IntroView: View {
             VStack(spacing: 0) {
                 HStack {
                     Spacer()
-                    if page < pageCount - 1 {
-                        Button("Skip") { onFinish(false) }
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .glassCapsule(interactive: true)
-                            .transition(.opacity)
-                    }
+                    Button("Skip") { onFinish(.skip) }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .glassCapsule(interactive: true)
                 }
                 .frame(height: 44)
                 .padding(.horizontal, 20)
@@ -56,18 +63,18 @@ struct IntroView: View {
                     GlassGroup(spacing: 10) {
                         VStack(spacing: 10) {
                             Button {
-                                if page == pageCount - 1 { onFinish(true) } else { go(to: page + 1) }
+                                if page == pageCount - 1 { onFinish(.setUpPhone) } else { go(to: page + 1) }
                             } label: {
-                                Text(page == pageCount - 1 ? "Find My Mac" : "Continue")
+                                Text(page == pageCount - 1 ? "Set Up This iPhone" : "Continue")
                                     .contentTransition(.opacity)
                                     .frame(maxWidth: .infinity)
                             }
                             .prominentButton()
                             if page == pageCount - 1 {
                                 Button {
-                                    onFinish(false)
+                                    onFinish(.findMac)
                                 } label: {
-                                    Text("Later").frame(maxWidth: .infinity)
+                                    Text("Just Control My Mac").frame(maxWidth: .infinity)
                                 }
                                 .glassButton()
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -176,11 +183,11 @@ private struct HowItWorksPage: View {
                 .padding(.horizontal, 30)
                 .reveal(shown, order: 0)
             VStack(spacing: 8) {
-                Text("Your Mac does the work")
+                Text("Your Mac helps once")
                     .font(.system(size: 32, weight: .bold, design: .rounded))
                     .multilineTextAlignment(.center)
                     .reveal(shown, order: 1)
-                Text("iOS doesn't let an app change where the whole phone thinks it is. Your Mac can, through Apple's developer tools, the same way Xcode does. This app is its remote. With a pairing file from your Mac, this iPhone can also do it on its own.")
+                Text("iOS doesn't let an app change where the whole phone thinks it is. Apple's developer tools can, the same way Xcode does. Your Mac gives this iPhone a pairing file for them, once. After that, this iPhone does it on its own.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -192,7 +199,7 @@ private struct HowItWorksPage: View {
                            title: "Search or tap the map", text: "Addresses, landmarks or exact coordinates.")
                     .reveal(shown, order: 3)
                 FeatureRow(symbol: "bolt.fill", colors: [Brand.live.opacity(0.8), Brand.live],
-                           title: "Moves in an instant", text: "The Mac keeps one live channel to the phone.")
+                           title: "Moves in an instant", text: "Teleport, follow a route or steer with the joystick.")
                     .reveal(shown, order: 4)
                 FeatureRow(symbol: "arrow.uturn.backward.circle.fill", colors: [Brand.pin[0], Brand.danger],
                            title: "Stop restores everything", text: "Your real location returns right away.")
@@ -228,10 +235,10 @@ private struct ConnectPage: View {
                 .reveal(shown, order: 0)
             }
             VStack(spacing: 8) {
-                Text("Connect once")
+                Text("Three things, once")
                     .font(.system(size: 32, weight: .bold, design: .rounded))
                     .reveal(shown, order: 1)
-                Text("Pair with a one-time code. Only your paired iPhone can control the Mac, and only on your own network.")
+                Text("The next screen walks you through them and ticks them off.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -239,23 +246,25 @@ private struct ConnectPage: View {
                     .reveal(shown, order: 2)
             }
             VStack(spacing: 0) {
-                StepRow(number: 1, text: "Plug the iPhone into the Mac and tap **Trust**.")
+                StepRow(number: 1, text: "Plug this iPhone into your Mac and open **AnyWhere** there.")
                     .reveal(shown, order: 3)
                 Divider().padding(.leading, 56)
-                StepRow(number: 2, text: "On the Mac, open **AnyWhere ▸ Settings ▸ iPhone Remote** and turn it on.")
+                StepRow(number: 2, text: "Here, tap **Get from My Mac**. Type the Mac's code, then click **Allow** there.")
                     .reveal(shown, order: 4)
                 Divider().padding(.leading, 56)
-                StepRow(number: 3, text: "Enter the **6-digit code** the Mac shows.")
+                StepRow(number: 3, text: "Get the free **LocalDevVPN** app and tap **Connect** in it.")
                     .reveal(shown, order: 5)
             }
             .padding(.vertical, 6)
             .cardSurface(cornerRadius: 26)
             .padding(.horizontal, 24)
             // What comes next, before it comes: iOS asks about the local network when the
-            // search for the Mac starts. And the way for people with no Mac at hand.
+            // search for the Mac starts.
             VStack(spacing: 6) {
                 Text("iOS will ask to find devices on your local network. Tap Allow.")
-                Text("No Mac nearby? Tap Later, then choose This iPhone.")
+                if PhonePairing.isAvailable {
+                    Text("No Mac? Tap Set Up This iPhone, then Pair Here.")
+                }
             }
             .font(.footnote)
             .foregroundStyle(.secondary)

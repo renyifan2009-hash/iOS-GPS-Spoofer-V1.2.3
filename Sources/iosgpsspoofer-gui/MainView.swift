@@ -565,7 +565,7 @@ struct Banners: View {
             if let old = model.oldSpoofRemote {
                 banner(icon: "iphone.and.arrow.forward", colors: TileColors.orange,
                        text: "\(old.deviceName) has an old AnyWhere app. Update it, or the iPhone-only mode can fail.") {
-                    Button("Open Releases") { model.openSpoofRemoteReleases() }
+                    Button("Update It…") { PhoneInstaller.shared.open() }
                         .buttonStyle(BrandButtonStyle(kind: .primary, large: false))
                         .help("Open the releases page to reinstall the newest AnyWhere app on the iPhone")
                 }

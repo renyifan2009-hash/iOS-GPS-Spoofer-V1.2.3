@@ -50,6 +50,8 @@ jobs:
       # The iPhone-only mode's pairing file: the part made with pymobiledevice3's library.
       - name: Pairing script tests (extracted from RemotePairingScript.swift)
         run: python Tests/PairingScriptTests/test_remote_pairing_script.py
+      - name: The setup guide for the release page matches the apps
+        run: python Tests/ReleaseNotesTests/test_release_notes.py
 
   macos:
     name: Build & test · macOS
@@ -397,6 +399,8 @@ jobs:
           # The SideStore source: SideStore installs, updates and refreshes AnyWhere on the iPhone from
           # releases/latest/download/source.json (see scripts/make-sidestore-source.py).
           python3 ../scripts/make-sidestore-source.py --tag "$GITHUB_REF_NAME" --ipa ./*/AnyWhere.ipa > source.json
+          # The page starts with the whole setup, for someone new; GitHub adds "What's Changed" under it.
+          python3 ../scripts/make-release-notes.py --tag "$GITHUB_REF_NAME" --dmg ./*/*.dmg --ipa ./*/AnyWhere.ipa > notes.md
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --title "AnyWhere ${GITHUB_REF_NAME#v}" --generate-notes \
+            --title "AnyWhere ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes \
             ./*/*.dmg ./*/*.ipa SHA256SUMS.txt source.json

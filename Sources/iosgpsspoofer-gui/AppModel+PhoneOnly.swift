@@ -193,10 +193,4 @@ extension AppModel {
             }
         }
     }
-
-    /// Open the releases page, to update SpoofRemote on the iPhone.
-    func openSpoofRemoteReleases() {
-        guard let url = URL(string: SpoofRemote.releasesLatestURL) else { return }
-        NSWorkspace.shared.open(url)
-    }
 }
