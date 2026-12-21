@@ -31,6 +31,10 @@ enum PhoneSetupGuide {
         var hasSigningTool = false
         var hasDownload = false
         var isOnPhone = false
+        /// It's on the iPhone but stopped opening (a free Apple ID signs it for 7 days), so it is
+        /// being installed over itself. The version stays the same: the person says when it's done.
+        var reinstalling = false
+        fileprivate var isInstalled: Bool { isOnPhone && !reinstalling }
     }
 
     /// What the first step still needs, one thing at a time.
@@ -51,9 +55,9 @@ enum PhoneSetupGuide {
     static func isDone(_ step: Step, _ i: Inputs) -> Bool {
         switch step {
         // Once AnyWhere is on it, the iPhone can be unplugged: the last step happens in the hand.
-        case .iPhone: return need(i) == nil || (i.isOnPhone && need(i) == .cable)
-        case .app: return i.isOnPhone || (i.hasDownload && i.hasSigningTool)
-        case .install: return i.isOnPhone
+        case .iPhone: return need(i) == nil || (i.isInstalled && need(i) == .cable)
+        case .app: return i.isInstalled || (i.hasDownload && i.hasSigningTool)
+        case .install: return i.isInstalled
         // The Mac can't see this one: the iPhone app shows its own ticks.
         case .finish: return false
         }

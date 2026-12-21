@@ -249,7 +249,7 @@ private struct ConnectPage: View {
                 StepRow(number: 1, text: "Plug this iPhone into your Mac and open **AnyWhere** there.")
                     .reveal(shown, order: 3)
                 Divider().padding(.leading, 56)
-                StepRow(number: 2, text: "Here, tap **Get from My Mac**. The Mac shows a code to type.")
+                StepRow(number: 2, text: "Here, tap **Get from My Mac**. Type the Mac's code, then click **Allow** there.")
                     .reveal(shown, order: 4)
                 Divider().padding(.leading, 56)
                 StepRow(number: 3, text: "Get the free **LocalDevVPN** app and tap **Connect** in it.")
@@ -259,13 +259,8 @@ private struct ConnectPage: View {
             .cardSurface(cornerRadius: 26)
             .padding(.horizontal, 24)
             // What comes next, before it comes: iOS asks about the local network when the
-            // search for the Mac starts. And the way for people with no Mac, where there is one.
-            VStack(spacing: 6) {
-                Text("iOS will ask to find devices on your local network. Tap Allow.")
-                if PhonePairing.isAvailable {
-                    Text("No Mac? Tap Set Up This iPhone, then Pair Here.")
-                }
-            }
+            // search for the Mac starts.
+            Text("iOS will ask to find devices on your local network. Tap Allow.")
             .font(.footnote)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)

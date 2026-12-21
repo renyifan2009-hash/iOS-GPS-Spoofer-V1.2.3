@@ -140,6 +140,17 @@ final class TunnelFailureTests: XCTestCase {
         XCTAssertTrue(image.explanation.hasPrefix("Apple's developer support isn't loaded."))
     }
 
+    /// Most people never import an image: their Mac loads it. So with none stored, the way out is
+    /// the Mac, and only an image that was imported and failed is worth importing again.
+    func testNoDeveloperImageStoredPointsAtTheMac() {
+        let none = TunnelFailure.noDeveloperImage(route: remotePairing)
+        XCTAssertEqual(none.step, .developerImage)
+        XCTAssertTrue(none.explanation.hasPrefix("Apple's developer support isn't loaded."))
+        XCTAssertTrue(none.explanation.contains("File ▸ Set Up AnyWhere on iPhone…"))
+        let bad = TunnelFailure(step: .developerImage, route: remotePairing, message: "The image doesn't match.")
+        XCTAssertTrue(bad.explanation.hasPrefix("Couldn't load Apple's developer support."))
+    }
+
     func testDeveloperModeOff() {
         let failure = TunnelFailure(step: .instruments, route: remotePairing, code: 24,
                                     message: "DeveloperModeNotEnabled")

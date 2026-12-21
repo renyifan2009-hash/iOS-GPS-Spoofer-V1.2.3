@@ -125,6 +125,13 @@ public struct TunnelFailure: Error, Equatable, Sendable, LocalizedError {
         }
     }
 
+    private static let noImageMessage = "No developer image is stored on this iPhone."
+
+    /// Developer support isn't running, and there is no imported image to start it from.
+    public static func noDeveloperImage(route: TunnelRoute?) -> TunnelFailure {
+        TunnelFailure(step: .developerImage, route: route, message: noImageMessage)
+    }
+
     // MARK: - Telling the user
 
     /// Plain words for what went wrong, and what to do.
@@ -135,11 +142,11 @@ public struct TunnelFailure: Error, Equatable, Sendable, LocalizedError {
         if code == Code.developerModeNotEnabled || text.contains("developer mode") {
             return "Developer Mode is off. Turn it on in Settings ▸ Privacy & Security ▸ Developer Mode."
         }
+        if code == Code.imageNotMounted || (step == .developerImage && message == Self.noImageMessage) {
+            return "Apple's developer support isn't loaded. The iPhone drops it when it restarts. Plug the iPhone into your Mac, open AnyWhere on the Mac and choose File ▸ Set Up AnyWhere on iPhone… to load it. Without a Mac, import a matching developer-image folder in This iPhone ▸ Set Up."
+        }
         if step == .developerImage {
             return "Couldn't load Apple's developer support. In This iPhone ▸ Set Up, import a matching developer-image folder. Keep internet available for Apple's signing service."
-        }
-        if code == Code.imageNotMounted {
-            return "Apple's developer support isn't loaded. Import a matching developer-image folder in This iPhone ▸ Set Up, or load it once from your Mac."
         }
         if step == .instruments || step == .simulation {
             return "This iPhone's location service didn't open. Check Developer Mode and developer support, then try again. This iOS build may use a different developer protocol."

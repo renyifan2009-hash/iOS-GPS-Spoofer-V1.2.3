@@ -36,7 +36,18 @@ final class PhoneInstaller {
         case unreadable
     }
 
+    /// Apple's developer support on the iPhone. Without it, Start Here on the iPhone fails, and the
+    /// iPhone drops it whenever it restarts, so the guide's last step loads it.
+    enum Support: Equatable {
+        case notYet
+        case loading
+        case ready
+        case failed(String)
+    }
+
     var isPresented = false
+    var support: Support = .notYet
+    var reinstalling = false
     var step: Step = .idle
     var onPhone: OnPhone = .unknown
     var sideloaders: [PhoneApp.Sideloader] = []
@@ -44,6 +55,9 @@ final class PhoneInstaller {
     /// Which iPhone `onPhone` is about, and whether a read is running.
     @ObservationIgnored private var checkedUDID: String?
     @ObservationIgnored private var isReading = false
+    /// The iPhone developer support was last loaded on; nil once it has been unplugged, since it may
+    /// have restarted.
+    @ObservationIgnored private var supportUDID: String?
 
     private init() {}
 
@@ -60,6 +74,7 @@ final class PhoneInstaller {
         inputs.hasSigningTool = !sideloaders.isEmpty
         if case .ready = step { inputs.hasDownload = true }
         if case .installed = onPhone { inputs.isOnPhone = true }
+        inputs.reinstalling = reinstalling
         return inputs
     }
 
@@ -76,6 +91,11 @@ final class PhoneInstaller {
             let anotherPhone = AppModel.shared.selectedUDID != checkedUDID
             // The app list takes the iPhone a moment, so that is read every other time.
             if anotherPhone || (round.isMultiple(of: 2) && !guideInputs(.shared).isOnPhone) { refreshOnPhone() }
+            if AppModel.shared.selectedDevice == nil {
+                supportUDID = nil
+            } else if supportUDID != AppModel.shared.selectedUDID, PhoneSetupGuide.current(guideInputs(.shared)) == .finish {
+                loadSupport()
+            }
             round += 1
             try? await Task.sleep(for: .seconds(3))
         }
@@ -85,6 +105,8 @@ final class PhoneInstaller {
         sideloaders = PhoneApp.installedSideloaders()
         if case .failed = step { step = .idle }
         checkedUDID = nil       // read the iPhone afresh
+        supportUDID = nil
+        reinstalling = false
         isPresented = true
     }
 
@@ -127,6 +149,38 @@ final class PhoneInstaller {
                 }
             }
         }
+    }
+
+    func loadSupport() {
+        let model = AppModel.shared
+        guard support != .loading, let pmd = model.pmd, let device = model.selectedDevice, device.isTrusted else { return }
+        let udid = device.udid
+        supportUDID = udid
+        support = .loading
+        Task.detached(priority: .userInitiated) {
+            let result: Support
+            do {
+                try pmd.loadDeveloperSupport(udid: udid)
+                result = .ready
+            } catch {
+                result = .failed(SpoofSession.firstLine(of: error))
+            }
+            await MainActor.run {
+                PhoneInstaller.shared.support = result
+                if result == .ready {
+                    AppModel.shared.developerSupportReady.insert(udid)
+                } else if case .failed(let message) = result {
+                    AppModel.shared.appendLog("Couldn't load Apple's developer support: \(message)", level: .warning)
+                }
+            }
+        }
+    }
+
+    /// It stopped opening after its 7 days: go back to installing it.
+    func installAgain() {
+        reinstalling = true
+        if case .ready = step { return }
+        fetch()
     }
 
     // MARK: - Getting the app

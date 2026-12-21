@@ -133,13 +133,19 @@ for iloader to put it on the iPhone, and shows the code that connects the two.
    ([step 3 above](#set-up-your-iphone-one-time)).
 7. Open AnyWhere and tap **Set Up This iPhone**. With a Mac, tap **Get from My Mac**. Without one,
    tap **Pair Here**, which needs iOS 27.
-8. Tap **Get LocalDevVPN**, open it and tap **Connect**. Back in AnyWhere, choose a place and tap
-   **Start Here**.
+8. Tap **Get LocalDevVPN**, open it and tap **Connect**.
+9. Load Apple's developer support, with the iPhone plugged in and unlocked. On a Mac, open
+   **File ▸ Set Up AnyWhere on iPhone…** and it loads by itself. On Windows or Linux, run
+   `pip install pymobiledevice3`, then `pymobiledevice3 mounter auto-mount`.
+10. Back in AnyWhere, choose a place and tap **Start Here**.
 
 </details>
 
-With a free Apple ID the app opens for 7 days. When it stops, install it again the same way with
-the same Apple ID; your setup stays.
+After the iPhone restarts, plug it into the Mac and open **File ▸ Set Up AnyWhere on iPhone…**
+once. The iPhone drops Apple's developer support when it restarts, and this loads it again.
+
+With a free Apple ID the app opens for 7 days. When it stops, click **AnyWhere stopped opening?
+Install it again…** in the same window and use the same Apple ID; your setup stays.
 
 ### If something goes wrong
 
@@ -150,6 +156,7 @@ the same Apple ID; your setup stays.
 | It says you've reached the maximum number of apps | A free Apple ID allows 3 of these apps on an iPhone. Delete one and try again. |
 | **Untrusted Developer** when you open it | On the iPhone, open **Settings ▸ General ▸ VPN & Device Management**, tap your Apple ID and tap **Trust**. |
 | It asks for Developer Mode when you open it | Turn it on ([step 3 above](#set-up-your-iphone-one-time)). |
+| **Apple's developer support isn't loaded** when you tap Start Here | The iPhone restarted, or it was never loaded. Plug it into the Mac, unlock it and open **File ▸ Set Up AnyWhere on iPhone…**. |
 | iloader can't find the iPhone | Unlock it, use a cable that carries data, and tap **Trust**. |
 | It won't install on an older iPhone | AnyWhere needs iOS 17 or newer. |
 

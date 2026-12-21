@@ -406,6 +406,18 @@ extension Pymobiledevice3 {
         return newest
     }
 
+    /// Load Apple's developer support (the developer disk image) on the iPhone. Changing the
+    /// location needs it, from the Mac and from the iPhone app alike, and it stays until the
+    /// iPhone restarts. Loading it twice is fine.
+    public func loadDeveloperSupport(udid: String) throws {
+        do {
+            _ = try run(["mounter", "auto-mount", "--udid", udid], timeout: 180)
+        } catch {
+            // Older helpers call this an error.
+            guard "\(error)".lowercased().contains("already mounted") else { throw error }
+        }
+    }
+
     /// A value from the apps plist as a string (usually a String, sometimes a
     /// number).
     private static func appInfoString(_ value: Any?) -> String {

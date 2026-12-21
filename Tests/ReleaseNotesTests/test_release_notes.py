@@ -32,6 +32,18 @@ class ReleaseNotesTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "isn't the 9.9.9 Mac app"):
             self.make(tag="v9.9.9")
 
+    def test_a_version_that_only_starts_the_same_stops_it(self):
+        self.assertRaises(ValueError, self.make, tag="v9.8")
+        self.dmg = self.dmg.replace("9.8.7", "9.8.71")
+        open(self.dmg, "w").close()
+        with self.assertRaisesRegex(ValueError, "isn't the 9.8.7 Mac app"):
+            self.make()
+
+    def test_a_link_to_another_release_stops_it(self):
+        guide = notes.read("docs/release-guide.md") + "\n[x](https://github.com/{{REPO}}/releases/download/v1.0.0/AnyWhere.ipa)"
+        with self.assertRaisesRegex(ValueError, "links to v1.0.0/AnyWhere.ipa"):
+            self.make(guide=guide)
+
     def test_a_missing_file_stops_it(self):
         os.remove(self.ipa)
         with self.assertRaisesRegex(ValueError, "AnyWhere.ipa is missing"):
@@ -43,7 +55,7 @@ class ReleaseNotesTests(unittest.TestCase):
 
     def test_a_link_to_a_file_not_in_the_release_stops_it(self):
         guide = notes.read("docs/release-guide.md") + "\n[x](https://github.com/{{REPO}}/releases/download/{{TAG}}/Old.zip)"
-        with self.assertRaisesRegex(ValueError, "links to Old.zip"):
+        with self.assertRaisesRegex(ValueError, "links to v9.8.7/Old.zip"):
             self.make(guide=guide)
 
     def test_a_button_the_guide_dropped_stops_it(self):

@@ -151,7 +151,11 @@ struct PhoneInstallSheet: View {
                     .buttonStyle(BrandButtonStyle(kind: .secondary, large: false))
             }
             HStack(spacing: 6) {
-                if installer.onPhone == .unreadable {
+                if installer.reinstalling {
+                    Button("It's Installed") { installer.reinstalling = false }
+                        .buttonStyle(BrandButtonStyle(kind: .secondary, large: false))
+                    Text("Use the same Apple ID as before, so your setup stays.")
+                } else if installer.onPhone == .unreadable {
                     Text("Unlock the iPhone, so this Mac can see when it's there.")
                 } else {
                     ProgressView().controlSize(.mini)
@@ -172,14 +176,42 @@ struct PhoneInstallSheet: View {
 
     @ViewBuilder
     private var finishStep: some View {
+        developerSupport
         line("a", "Open **AnyWhere**. If it says Untrusted Developer, open **Settings ▸ General ▸ VPN & Device Management**, tap your Apple ID and tap **Trust**.")
         line("b", "Tap **Set Up This iPhone**, then **Get from My Mac**. Pick this Mac and type this code:")
         pairingCode.padding(.leading, 26)
         line("c", "Click **Allow** here when both screens show the same number.")
         line("d", "On the iPhone, tap **Get LocalDevVPN**. It's free. Open it and tap **Connect**.")
         line("e", "Back in AnyWhere, choose a place and tap **Start Here**.")
-        Text("With a free Apple ID the app opens for 7 days. Then install it again the same way; your setup stays.")
+        Text("After the iPhone restarts, plug it in and open this window once, so this Mac can load Apple's developer support again. With a free Apple ID the app opens for 7 days.")
             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Button("AnyWhere stopped opening? Install it again…") { installer.installAgain() }
+            .buttonStyle(.link).font(.callout)
+    }
+
+    /// The Mac's own part of the last step, done by itself.
+    @ViewBuilder
+    private var developerSupport: some View {
+        switch installer.support {
+        case .notYet:
+            say("Keep the iPhone plugged in and unlocked, so this Mac can load Apple's developer support.")
+        case .loading:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Loading Apple's developer support. Keep the iPhone unlocked.").font(.callout)
+            }
+        case .ready:
+            Label("Apple's developer support is loaded.", systemImage: "checkmark.circle.fill")
+                .font(.callout).foregroundStyle(Brand.liveText)
+        case .failed(let message):
+            Label("Couldn't load Apple's developer support: \(message)", systemImage: "exclamationmark.triangle.fill")
+                .font(.callout).foregroundStyle(Brand.warningText).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Button("Try Again") { installer.loadSupport() }
+                    .buttonStyle(BrandButtonStyle(kind: .primary, large: false))
+                Text("This Mac needs the internet, and the iPhone unlocked.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 
     @ViewBuilder

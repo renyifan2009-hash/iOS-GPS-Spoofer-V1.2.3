@@ -73,6 +73,23 @@ final class PhoneSetupGuideTests: XCTestCase {
         XCTAssertEqual(Guide.mark(.iPhone, i), .done)
     }
 
+    /// After 7 days the app is still on the iPhone but won't open: the guide has to go back to
+    /// installing it, and only the person knows when that's done (the version is the same).
+    func testInstallingAgainGoesBackThroughTheAppAndTheInstall() {
+        var i = ready
+        i.isOnPhone = true
+        i.hasSigningTool = true
+        i.reinstalling = true
+        XCTAssertEqual(Guide.current(i), .app)
+        i.hasDownload = true
+        XCTAssertEqual(Guide.current(i), .install)
+        i.connected = false
+        XCTAssertEqual(Guide.current(i), .iPhone, "it needs the cable again")
+        i.connected = true
+        i.reinstalling = false
+        XCTAssertEqual(Guide.current(i), .finish)
+    }
+
     func testDeveloperModeStillComesFirstWhenTheAppIsAlreadyThere() {
         var i = ready
         i.isOnPhone = true

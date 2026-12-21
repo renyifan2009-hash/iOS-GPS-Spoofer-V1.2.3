@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 /// Setting up the iPhone-only mode: what's needed, what's done, and how to
 /// do the rest. Each step gets a tick once it's ready.
 struct PhoneOnlySetupView: View {
+    /// Everything is ready and the person wants to use it.
+    var onReady: () -> Void = {}
     @Environment(OnDeviceController.self) private var phone
     @Environment(ConnectionManager.self) private var connection
     @Environment(UpdateChecker.self) private var updates
@@ -46,7 +48,10 @@ struct PhoneOnlySetupView: View {
                         step(done: nil, symbol: "hammer.fill", title: "Developer Mode on",
                              detail: "Settings ▸ Privacy & Security ▸ Developer Mode. AnyWhere on your Mac helps you turn it on.")
                         if isReady {
-                            Button { dismiss() } label: {
+                            Button {
+                                onReady()
+                                dismiss()
+                            } label: {
                                 Label("Choose a Place", systemImage: "mappin.and.ellipse").frame(maxWidth: .infinity)
                             }
                             .prominentButton()
@@ -155,7 +160,7 @@ struct PhoneOnlySetupView: View {
             }
             .padding(.top, 12)
         } label: {
-            Text("Optional: restarts and iOS versions")
+            Text("After a restart without your Mac")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
         }
@@ -165,9 +170,9 @@ struct PhoneOnlySetupView: View {
     private var developerImageStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             step(done: phone.developerImageBuild != nil, symbol: "externaldrive.fill",
-                 title: "Developer support after a restart",
+                 title: "Apple's developer support",
                  detail: phone.developerImageBuild.map { "Stored Apple developer image: \($0)." }
-                    ?? "Copy a matching Apple DDI folder to Files once. Select the folder containing BuildManifest.plist and its image payloads. After a restart, AnyWhere can try loading it from this iPhone; Apple's signing service may need internet.")
+                    ?? "Your Mac loads this during setup, and again when you plug in after a restart. To do without the Mac, copy a matching Apple DDI folder to Files once. Select the folder containing BuildManifest.plist and its image payloads. After a restart, AnyWhere can try loading it from this iPhone; Apple's signing service may need internet.")
             Button { importingImage = true } label: {
                 Label(phone.importingDeveloperImage ? "Checking developer image…" : "Choose Developer Image Folder",
                       systemImage: "folder")

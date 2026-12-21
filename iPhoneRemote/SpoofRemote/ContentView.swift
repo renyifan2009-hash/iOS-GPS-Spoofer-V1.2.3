@@ -155,7 +155,10 @@ struct ContentView: View {
             PairingView()
         }
         .sheet(isPresented: $showPhoneSetup) {
-            PhoneOnlySetupView()
+            PhoneOnlySetupView {
+                if !isBusy { source = .thisPhone }
+                showsMe = false
+            }
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()

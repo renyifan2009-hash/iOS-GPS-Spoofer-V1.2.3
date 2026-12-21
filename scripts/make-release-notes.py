@@ -19,6 +19,7 @@ REPO = "renyifan2009-hash/iOS-GPS-Spoofer-V1.2.3"
 # Words the guide tells people to click or tap, and the source file that has to show them.
 BUTTONS = {
     "Set Up AnyWhere on iPhone…": "Sources/iosgpsspoofer-gui/App.swift",
+    "AnyWhere stopped opening? Install it again…": "Sources/iosgpsspoofer-gui/PhoneInstallSheet.swift",
     "Set Up This iPhone": "iPhoneRemote/SpoofRemote/IntroView.swift",
     "Get from My Mac": "iPhoneRemote/SpoofRemote/OnDevice/PhoneOnlySetupView.swift",
     "Pair Here": "iPhoneRemote/SpoofRemote/OnDevice/PhoneOnlySetupView.swift",
@@ -47,7 +48,7 @@ def make(tag, dmg, ipa, repo=REPO, guide=None, readme=None):
     problems = []
     version = tag.removeprefix("v")
     dmg_name, ipa_name = os.path.basename(dmg), os.path.basename(ipa)
-    if version not in dmg_name:
+    if dmg_name != f"AnyWhere-{version}.dmg":
         problems.append(f"{dmg_name} isn't the {version} Mac app")
     for path in (dmg, ipa):
         if not os.path.isfile(path):
@@ -55,9 +56,9 @@ def make(tag, dmg, ipa, repo=REPO, guide=None, readme=None):
 
     notes = guide.replace("{{REPO}}", repo).replace("{{TAG}}", tag).replace("{{DMG}}", dmg_name)
     problems += [f"nothing fills in {left}" for left in sorted(set(re.findall(r"\{\{.*?\}\}", notes)))]
-    for name in re.findall(rf"/releases/download/{re.escape(tag)}/([^)\s]+)", notes):
-        if name not in (dmg_name, ipa_name):
-            problems.append(f"the guide links to {name}, which isn't in this release")
+    for link in re.findall(rf"github\.com/{re.escape(repo)}/releases/download/([^)\s]+)", notes):
+        if link not in (f"{tag}/{dmg_name}", f"{tag}/{ipa_name}"):
+            problems.append(f"the guide links to {link}, which isn't in this release")
     for anchor in re.findall(rf"github\.com/{re.escape(repo)}#([\w\-]+)", notes):
         if anchor not in anchors(readme):
             problems.append(f"the README has no section #{anchor}")

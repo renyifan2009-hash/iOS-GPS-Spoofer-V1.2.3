@@ -64,6 +64,19 @@ final class InstalledSpoofRemoteTests: XCTestCase {
         XCTAssertNil(try installed())
     }
 
+    // MARK: Apple's developer support, which Start Here on the iPhone needs
+
+    func testDeveloperSupportThatIsAlreadyLoadedIsFine() throws {
+        XCTAssertNoThrow(try pmd.loadDeveloperSupport(udid: "00008110-000DEMO0000DEMO"))
+        set("FAKE_PMD_MOUNT", "already")
+        XCTAssertNoThrow(try pmd.loadDeveloperSupport(udid: "00008110-000DEMO0000DEMO"))
+    }
+
+    func testDeveloperSupportThatCannotLoadThrows() {
+        set("FAKE_PMD_MOUNT", "fail")
+        XCTAssertThrowsError(try pmd.loadDeveloperSupport(udid: "00008110-000DEMO0000DEMO"))
+    }
+
     func testNotInstalledIsNilNotAnError() throws {
         set("FAKE_PMD_SPOOFREMOTE", "none")
         XCTAssertNil(try installed())

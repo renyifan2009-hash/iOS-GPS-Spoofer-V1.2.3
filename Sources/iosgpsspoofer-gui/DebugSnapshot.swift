@@ -108,6 +108,7 @@ enum DebugSnapshot {
             guard demo == "phone-install" || model.developerModeEnabled != nil else { return }
             if demo == "phone-install-done" {
                 PhoneInstaller.shared.onPhone = .installed("1.4.5 (17)")
+                PhoneInstaller.shared.support = .ready
             } else if demo != "phone-install" {
                 if demo == "phone-install-other" { PhoneInstaller.shared.sideloaders = [PhoneApp.Sideloader(name: "Sideloadly", appURL: URL(fileURLWithPath: "/Applications/Sideloadly.app"))] }
                 if demo == "phone-install-ready" { PhoneInstaller.shared.sideloaders = [PhoneApp.Sideloader(name: "iloader", appURL: URL(fileURLWithPath: "/Applications/iloader.app"))] }
@@ -219,13 +220,18 @@ enum DebugSnapshot {
             PhoneInstaller.shared.open()
             Task { @MainActor in
                 var last: PhoneSetupGuide.Step?
+                var lastSupport = PhoneInstaller.Support.notYet
                 while !Task.isCancelled {
                     let step = PhoneSetupGuide.current(PhoneInstaller.shared.guideInputs(model))
                     if step != last {
                         print("GUIDE \(step)")
-                        fflush(stdout)
                         last = step
                     }
+                    if PhoneInstaller.shared.support != lastSupport {
+                        lastSupport = PhoneInstaller.shared.support
+                        print("SUPPORT \(lastSupport)")
+                    }
+                    fflush(stdout)
                     try? await Task.sleep(for: .milliseconds(200))
                 }
             }

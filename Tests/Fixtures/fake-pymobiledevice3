@@ -39,6 +39,7 @@ Environment knobs:
                              =signed is the current build under the bundle id a
                              signing tool gives it, =both adds an old one next to it,
                              =@FILE reads the word from a file each time
+  FAKE_PMD_MOUNT=already|fail  `mounter auto-mount` exits 1: loaded before, or couldn't
 The pairing file export also imports pymobiledevice3 as a library: see
 fake-site/pymobiledevice3/__init__.py for the stand-in.
 """
@@ -177,5 +178,9 @@ elif args[:2] == ["developer", "simulate-location"] and args[2:3] == ["set"] and
     # iOS 16 `set` that takes a while to finish.
     time.sleep(float(os.environ["FAKE_PMD_SET_DELAY"]))
     log_done()
+elif args[:2] == ["mounter", "auto-mount"] and os.environ.get("FAKE_PMD_MOUNT"):
+    # =already: an older helper that calls "already loaded" an error. =fail: it couldn't.
+    already = os.environ["FAKE_PMD_MOUNT"] == "already"
+    error("Given image was already mounted" if already else "failed to query DeveloperDiskImage versions")
 # Everything else (mounter auto-mount, iOS 16 set/clear, amfi reveal,
 # lockdown wifi-connections…) succeeds at once.
