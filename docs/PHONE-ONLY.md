@@ -2,7 +2,7 @@
 
 The iPhone app can execute teleport, joystick and routes locally with the Mac powered off after setup. This implementation targets iOS 17+, but **has not been verified across physical devices or all iOS versions**. iOS 17.0–17.3 only attempts Remote Pairing; its local tunnel is unverified. iOS 17.4+ also has a lockdown/CoreDeviceProxy fallback when that service is reachable.
 
-These standalone additions shipped in 2.6.0, with the iPhone app 1.3 (build 6). The IPA on the release page still needs signing through your sideloading tool; with SideStore, add the AnyWhere source from Settings ▸ Updates & 7-day signing.
+These standalone additions shipped in 2.6.0, with the iPhone app 1.3 (build 6). The IPA on the release page still needs signing: on the Mac, **File ▸ Set Up AnyWhere on iPhone…** goes through all of it, and the [README](../README.md#put-anywhere-on-your-iphone) has the same steps by hand. With SideStore, add the AnyWhere source from Settings ▸ Updates & 7-day signing.
 
 ## Set up once
 

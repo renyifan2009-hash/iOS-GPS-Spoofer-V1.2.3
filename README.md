@@ -11,9 +11,9 @@ There's an iPhone app too. It steers the Mac from your pocket, or runs on its ow
 
 **iPhone-only beta:** in the iPhone app, choose **This iPhone** to run teleport,
 the joystick, routes and the stop-after timer on the iPhone itself, with the Mac turned off after setup.
-It can load Apple's developer-image files after the iPhone restarts. It has **not** been tried on a real
-iPhone; iOS 17.0–17.3 is an experimental attempt, and on iOS 26.4 and newer it may not work at all (Apple
-changed how developer services answer on the iPhone itself). See [setup](docs/PHONE-ONLY.md),
+It can load Apple's developer-image files after the iPhone restarts. A tester runs it on a real iPhone,
+but most iOS versions haven't been tried. iOS 17.0–17.3 is an experimental attempt, and on iOS 26.4 and
+newer it may not work (Apple changed how developer services answer on the iPhone itself). See [setup](docs/PHONE-ONLY.md),
 [device tests](docs/PHONE-STANDALONE-TESTING.md) and [repository audit](docs/REPOSITORY-AUDIT.md).
 
 | Joystick | Plan a trip | Waiting to leave |
@@ -112,9 +112,17 @@ computer signs it and puts it on the iPhone. We suggest [iloader](https://iloade
 (Mac, Windows and Linux). It isn't ours, and it asks for your Apple ID. If you'd rather not use
 your main one, make a second free Apple ID for this.
 
+**With a Mac:** open AnyWhere on it and choose **File ▸ Set Up AnyWhere on iPhone…**. It goes
+through everything in four steps and ticks them off: it checks the iPhone, downloads the app, waits
+for iloader to put it on the iPhone, and shows the code that connects the two.
+
+![The guide in the Mac app: the iPhone is ready, the app and iloader are here, and step 3 says to sign in to iloader, click the iPhone and import the file](img/iphone-setup-guide.png)
+
+<details>
+<summary>The same steps by hand, or from Windows and Linux</summary>
+
 1. On the computer, download **AnyWhere.ipa** from the
    [Releases page](https://github.com/renyifan2009-hash/iOS-GPS-Spoofer-V1.2.3/releases/latest).
-   In the Mac app, **File ▸ Install AnyWhere on iPhone…** does it for you.
 2. Install the newest iloader. On Windows, install iTunes too.
 3. Plug in the iPhone, unlock it, and tap **Trust** if it asks.
 4. In iloader, sign in and click your iPhone. Then click **Import IPA** and choose
@@ -122,17 +130,26 @@ your main one, make a second free Apple ID for this.
 5. On the iPhone, open **Settings ▸ General ▸ VPN & Device Management**, tap your Apple ID and
    tap **Trust**.
 6. Turn on Developer Mode, if you haven't yet
-   ([step 3 above](#set-up-your-iphone-one-time)). Then open AnyWhere.
+   ([step 3 above](#set-up-your-iphone-one-time)).
+7. Open AnyWhere and tap **Set Up This iPhone**. With a Mac, tap **Get from My Mac**. Without one,
+   tap **Pair Here**, which needs iOS 27.
+8. Tap **Get LocalDevVPN**, open it and tap **Connect**. Back in AnyWhere, choose a place and tap
+   **Start Here**.
 
-With a free Apple ID the app opens for 7 days. When it stops, do step 4 again with the same Apple ID; your settings stay.
+</details>
+
+With a free Apple ID the app opens for 7 days. When it stops, install it again the same way with
+the same Apple ID; your setup stays.
+
+### If something goes wrong
 
 | What you see | What to do |
 |---|---|
 | Sign-in fails with **503** or **-22410** | Apple changed its sign-in in November 2026 and older tools broke. Update iloader (2.4.3 or newer), click **Settings ▸ Reset Anisette State**, and sign in again. |
 | **0xe8008024** (the profile is banned) or **0xe8008018** (the identity is no longer valid) | Apple is refusing that Apple ID, not AnyWhere. [In one person's tests](https://github.com/nab138/iloader/issues/653) a different Apple ID worked on the same iPhone. |
 | It says you've reached the maximum number of apps | A free Apple ID allows 3 of these apps on an iPhone. Delete one and try again. |
-| **Untrusted Developer** when you open it | Do step 5. |
-| It asks for Developer Mode when you open it | Do step 6. |
+| **Untrusted Developer** when you open it | On the iPhone, open **Settings ▸ General ▸ VPN & Device Management**, tap your Apple ID and tap **Trust**. |
+| It asks for Developer Mode when you open it | Turn it on ([step 3 above](#set-up-your-iphone-one-time)). |
 | iloader can't find the iPhone | Unlock it, use a cable that carries data, and tap **Trust**. |
 | It won't install on an older iPhone | AnyWhere needs iOS 17 or newer. |
 

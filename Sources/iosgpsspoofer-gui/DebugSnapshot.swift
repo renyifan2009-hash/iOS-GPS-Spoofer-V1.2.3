@@ -102,13 +102,17 @@ enum DebugSnapshot {
             if case .working = model.pairingFileState { return }
             guard model.showPairingFile else { return }
             content = AnyView(PairingFileSheet().environment(model))
-        case "phone-install", "phone-install-ready":
+        case "phone-install", "phone-install-ready", "phone-install-tool", "phone-install-done":
             // The iPhone-app installer: empty, or after the download (a made-up file; nothing is fetched).
-            if demo == "phone-install-ready" {
-                PhoneInstaller.shared.sideloaders = [PhoneApp.Sideloader(name: "iloader", appURL: URL(fileURLWithPath: "/Applications/iloader.app"))]
+            // -tool: the app is here and iloader isn't. -done: it's on the iPhone. All wait for the iPhone.
+            guard demo == "phone-install" || model.developerModeEnabled != nil else { return }
+            if demo == "phone-install-done" {
+                PhoneInstaller.shared.onPhone = .installed("1.4.5 (17)")
+            } else if demo != "phone-install" {
+                if demo == "phone-install-ready" { PhoneInstaller.shared.sideloaders = [PhoneApp.Sideloader(name: "iloader", appURL: URL(fileURLWithPath: "/Applications/iloader.app"))] }
                 PhoneInstaller.shared.step = .ready(PhoneInstaller.Downloaded(
-                    url: URL(fileURLWithPath: "/Users/you/Downloads/AnyWhere 1.1.ipa"),
-                    info: PhoneApp.Info(bundleID: "com.iosgpsspoof.remote", version: "1.1", build: "3", displayName: "AnyWhere"),
+                    url: URL(fileURLWithPath: "/Users/you/Downloads/AnyWhere 1.4.5.ipa"),
+                    info: PhoneApp.Info(bundleID: "com.iosgpsspoof.remote", version: "1.4.5", build: "17", displayName: "AnyWhere"),
                     checksumVerified: true))
                 PhoneInstaller.shared.onPhone = .notInstalled
             }
@@ -201,7 +205,7 @@ enum DebugSnapshot {
                 while model.directionsState == .computing { try? await Task.sleep(for: .milliseconds(200)) }
                 model.startRoute()
             }
-        case "welcome", "phone-install", "phone-install-ready", "footer":
+        case "welcome", "phone-install", "phone-install-ready", "phone-install-tool", "phone-install-done", "footer":
             break   // rendered by renderOffscreenIfRequested
         case "pairing", "pairing-ready":
             // The pairing-file assistant, empty or after making the file (use

@@ -4,7 +4,7 @@ import Observation
 import PhoneOnlyCore
 import SpooferCore
 
-/// "Install AnyWhere on iPhone…": gets the iPhone app, checks it is the real one, and hands it to
+/// "Set Up AnyWhere on iPhone…": gets the iPhone app, checks it is the real one, and hands it to
 /// the signing tool the person already has. It never signs anything and never sees an Apple ID.
 @MainActor
 @Observable
@@ -31,6 +31,8 @@ final class PhoneInstaller {
         case checking
         case notInstalled
         case installed(String)
+        /// An older one than this Mac app expects: the guide installs the new one over it.
+        case outdated(String)
         case unreadable
     }
 
@@ -39,29 +41,71 @@ final class PhoneInstaller {
     var onPhone: OnPhone = .unknown
     var sideloaders: [PhoneApp.Sideloader] = []
 
+    /// Which iPhone `onPhone` is about, and whether a read is running.
+    @ObservationIgnored private var checkedUDID: String?
+    @ObservationIgnored private var isReading = false
+
     private init() {}
+
+    /// Everything the guide decides its steps from.
+    func guideInputs(_ model: AppModel) -> PhoneSetupGuide.Inputs {
+        var inputs = PhoneSetupGuide.Inputs()
+        inputs.helperInstalled = model.pmd != nil
+        if let device = model.selectedDevice {
+            inputs.connected = true
+            inputs.trusted = device.isTrusted
+            inputs.iOS = device.productVersion
+            inputs.developerMode = model.developerModeEnabled
+        }
+        inputs.hasSigningTool = !sideloaders.isEmpty
+        if case .ready = step { inputs.hasDownload = true }
+        if case .installed = onPhone { inputs.isOnPhone = true }
+        return inputs
+    }
+
+    /// While the window is open: notice a signing tool that was just installed, another iPhone, and
+    /// AnyWhere arriving on it, so the steps tick themselves off.
+    func watch() async {
+        #if DEBUG
+        if DebugSnapshot.isOn { return }   // a posed picture
+        #endif
+        var round = 0
+        while !Task.isCancelled {
+            let found = PhoneApp.installedSideloaders()
+            if found.map(\.appURL) != sideloaders.map(\.appURL) { sideloaders = found }
+            let anotherPhone = AppModel.shared.selectedUDID != checkedUDID
+            // The app list takes the iPhone a moment, so that is read every other time.
+            if anotherPhone || (round.isMultiple(of: 2) && !guideInputs(.shared).isOnPhone) { refreshOnPhone() }
+            round += 1
+            try? await Task.sleep(for: .seconds(3))
+        }
+    }
 
     func open() {
         sideloaders = PhoneApp.installedSideloaders()
         if case .failed = step { step = .idle }
+        checkedUDID = nil       // read the iPhone afresh
         isPresented = true
-        refreshOnPhone()
     }
 
     /// Which AnyWhere is on the plugged-in iPhone, if any (the same read the update banner uses).
     func refreshOnPhone() {
         let model = AppModel.shared
         guard let pmd = model.pmd, let device = model.selectedDevice, device.isTrusted else {
+            checkedUDID = nil
             onPhone = .unknown
             return
         }
-        onPhone = .checking
+        if isReading { return }
+        isReading = true
         let udid = device.udid
+        if checkedUDID != udid { onPhone = .checking }
+        checkedUDID = udid
         Task.detached(priority: .utility) {
             let result: OnPhone
             do {
                 if let version = try pmd.installedSpoofRemoteVersion(udid: udid) {
-                    result = .installed(version.displayString)
+                    result = version < SpoofRemote.expected ? .outdated(version.displayString) : .installed(version.displayString)
                 } else {
                     result = .notInstalled
                 }
@@ -69,9 +113,16 @@ final class PhoneInstaller {
                 result = .unreadable
             }
             await MainActor.run {
+                let installer = PhoneInstaller.shared
+                installer.isReading = false
                 // The iPhone may have been swapped while this ran.
                 guard AppModel.shared.selectedUDID == udid else { return }
-                PhoneInstaller.shared.onPhone = result
+                if installer.onPhone != result { installer.onPhone = result }
+                // Not there yet, and the window is open for just that: get the app without another click.
+                let inputs = installer.guideInputs(.shared)
+                if installer.isPresented, installer.step == .idle, !inputs.isOnPhone, PhoneSetupGuide.need(inputs) == nil {
+                    installer.fetch()
+                }
             }
         }
     }

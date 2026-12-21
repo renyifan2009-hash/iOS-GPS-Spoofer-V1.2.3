@@ -24,6 +24,7 @@ struct PhoneOnlySetupView: View {
     /// Pairing with the Mac first, then asking it for the file.
     @State private var pairingMac = false
     @State private var fileAfterPairing = false
+    @State private var showOptional = false
 
     /// LocalDevVPN on the App Store (the link its GitHub README gives).
     static let localDevVPN = URL(string: "https://apps.apple.com/app/localdevvpn/id6755608044")!
@@ -44,9 +45,13 @@ struct PhoneOnlySetupView: View {
                         vpnStep
                         step(done: nil, symbol: "hammer.fill", title: "Developer Mode on",
                              detail: "Settings ▸ Privacy & Security ▸ Developer Mode. AnyWhere on your Mac helps you turn it on.")
-                        developerImageStep
-                        step(done: nil, symbol: "checklist", title: "Compatibility needs a device test",
-                             detail: "This app attempts Remote Pairing on iOS 17 and newer. On iOS 17.0–17.3 that path is unverified. Developer services can change with an iOS update.")
+                        if isReady {
+                            Button { dismiss() } label: {
+                                Label("Choose a Place", systemImage: "mappin.and.ellipse").frame(maxWidth: .infinity)
+                            }
+                            .prominentButton()
+                            .transition(.rise)
+                        }
                         if let error = phone.lastError {
                             VStack(alignment: .leading, spacing: 8) {
                                 Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -65,6 +70,7 @@ struct PhoneOnlySetupView: View {
                             .cardSurface(cornerRadius: 18, tint: Brand.warning)
                             .transition(.rise)
                         }
+                        optionalSteps
                         footnote
                     }
                     .padding(20)
@@ -133,6 +139,28 @@ struct PhoneOnlySetupView: View {
     }
 
     // MARK: - Pieces
+
+    /// Everything the first Start needs, as far as this app can see.
+    private var isReady: Bool {
+        phone.isSetUp && !phone.pairingFileIsTooOld && phone.loopbackReachable == true
+    }
+
+    /// Not needed to get going, so not in the way of the steps that are.
+    private var optionalSteps: some View {
+        DisclosureGroup(isExpanded: $showOptional) {
+            VStack(spacing: 16) {
+                developerImageStep
+                step(done: nil, symbol: "checklist", title: "iOS versions",
+                     detail: "This is a beta for iOS 17 and newer. iOS 17.0–17.3 is untested, and an iOS update can change Apple's developer services.")
+            }
+            .padding(.top, 12)
+        } label: {
+            Text("Optional: restarts and iOS versions")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 4)
+    }
 
     private var developerImageStep: some View {
         VStack(alignment: .leading, spacing: 12) {

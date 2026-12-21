@@ -378,7 +378,7 @@ The Mac app's bundle (`package-dmg.sh`) also declares
 
 1. Start the Mac helper once and leave the Mac awake (plugged in, lid open,
    or clamshell mode with power and an external display).
-2. Open **AnyWhere**. The introduction ends with **Find My Mac**; allow
+2. Open **AnyWhere**. On the introduction's last page, tap **Just Control My Mac**; allow
    **Local Network** access when iOS asks.
 3. Tap your Mac and enter the 6-digit code. You only do this once.
 4. Search for a place or tap the map, then **Start Here**.
