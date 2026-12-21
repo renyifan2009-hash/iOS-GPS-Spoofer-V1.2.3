@@ -93,6 +93,8 @@ final class PhoneInstaller {
         let model = AppModel.shared
         guard let pmd = model.pmd, let device = model.selectedDevice, device.isTrusted else {
             checkedUDID = nil
+            // Unplugged after AnyWhere landed on it: it's still there.
+            if model.selectedDevice == nil, case .installed = onPhone { return }
             onPhone = .unknown
             return
         }

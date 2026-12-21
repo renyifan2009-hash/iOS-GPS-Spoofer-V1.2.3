@@ -50,7 +50,8 @@ enum PhoneSetupGuide {
 
     static func isDone(_ step: Step, _ i: Inputs) -> Bool {
         switch step {
-        case .iPhone: return need(i) == nil
+        // Once AnyWhere is on it, the iPhone can be unplugged: the last step happens in the hand.
+        case .iPhone: return need(i) == nil || (i.isOnPhone && need(i) == .cable)
         case .app: return i.isOnPhone || (i.hasDownload && i.hasSigningTool)
         case .install: return i.isOnPhone
         // The Mac can't see this one: the iPhone app shows its own ticks.

@@ -359,7 +359,7 @@ struct PhoneOnlySetupView: View {
         return step(done: phone.checkingLoopback ? nil : reachable,
                     symbol: "network.badge.shield.half.filled",
                     title: reachable == true ? "Developer services reachable"
-                        : blockedByCellular ? "Needs Wi‑Fi or Airplane Mode" : "Check developer connection",
+                        : blockedByCellular ? "Needs Wi‑Fi or Airplane Mode" : "Connect LocalDevVPN",
                     detail: reachable == true
                         ? "The iPhone’s developer port answered through the local tunnel."
                         : blockedByCellular ? TunnelFailure.cellularExplanation

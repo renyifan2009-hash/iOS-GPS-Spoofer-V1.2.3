@@ -155,12 +155,18 @@ struct PhoneInstallSheet: View {
                     Text("Unlock the iPhone, so this Mac can see when it's there.")
                 } else {
                     ProgressView().controlSize(.mini)
-                    Text("Waiting for AnyWhere to appear on \(phoneName)…")
+                    Text("Waiting for AnyWhere \(downloaded.info.version) to appear on \(phoneName)…")
                 }
             }
             .font(.caption).foregroundStyle(.secondary)
-            Button("It shows an error…") { open("https://github.com/\(Repository.slug)#if-something-goes-wrong") }
-                .buttonStyle(.link).font(.callout)
+            HStack(spacing: 14) {
+                if tool.takesFiles {
+                    // Apple's sign-in changes broke several of these tools in autumn 2026.
+                    Button("Can't sign in? Use iloader…") { open("https://iloader.app") }
+                }
+                Button("It shows an error…") { open("https://github.com/\(Repository.slug)#if-something-goes-wrong") }
+            }
+            .buttonStyle(.link).font(.callout)
         }
     }
 

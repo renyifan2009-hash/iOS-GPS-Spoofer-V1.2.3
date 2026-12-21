@@ -63,6 +63,23 @@ final class PhoneSetupGuideTests: XCTestCase {
         XCTAssertEqual(Guide.Step.allCases.map { Guide.mark($0, i) }, [.done, .done, .done, .now])
     }
 
+    /// The last step is done with the iPhone in hand: pulling the cable must not take the code away.
+    func testUnpluggingOnceItIsInstalledStaysOnTheLastStep() {
+        var i = ready
+        i.isOnPhone = true
+        i.connected = false
+        i.trusted = false
+        XCTAssertEqual(Guide.current(i), .finish)
+        XCTAssertEqual(Guide.mark(.iPhone, i), .done)
+    }
+
+    func testDeveloperModeStillComesFirstWhenTheAppIsAlreadyThere() {
+        var i = ready
+        i.isOnPhone = true
+        i.developerMode = false
+        XCTAssertEqual(Guide.current(i), .iPhone)
+    }
+
     func testUnpluggingGoesBackToTheCableWithoutLosingTheDownload() {
         var i = ready
         i.hasDownload = true
